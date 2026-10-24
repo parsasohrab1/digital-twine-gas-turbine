@@ -1,25 +1,26 @@
 # Article submission content
 
-Branch `article-submission-content` holds the material for the article planned for this product. The product code on the default branch is unchanged.
+Material for the article planned for this product. The product code on the default branch is unchanged.
 
 | Item | Value |
 |------|-------|
-| Target venue | IEEE ISIE 2027 – 36th Symposium on Industrial Electronics |
+| Target venue | MIMAR2027 – 14th IMA Conference on Modelling in Industrial Maintenance and Reliability |
 | Type | conf |
-| Deadline | 2026-12-15 – اعلام نتیجه ۱۵ مارس ۲۰۲۷؛ متن نهایی ۱۵ آوریل ۲۰۲۷ |
-| Official page | https://isie2027.ieee-ies.org/important-dates/ |
-| Abstract rule (IEEE conference) | Single paragraph of 150–250 words; no equations, citations or undefined abbreviations; Index Terms in alphabetical order. Typical length 150–250 words; keywords 4–8. |
+| Deadline | 2027-02-19 – ددلاین چکیده تأیید نشده؛ پیشنهاد نشست ویژه تا ۱۸ دسامبر ۲۰۲۶ |
+| Official page | https://ima.org.uk/29258/14th-ima-international-conference-on-modelling-in-industrial-maintenance-and-reliability-mimar2027/ |
+| Abstract rule (Springer / EasyChair conference) | Single paragraph of 150–250 words, written for the full-paper track; 3–5 keywords. Typical length 150–250 words; keywords 3–5. |
 
 ## Title
-Digital Twin and Data-Driven Condition Monitoring of Gas Turbine Compressors for Predictive Maintenance
+Monitoring Drift in Predictive Emission Models of Gas Turbines with Adaptive Conformal Intervals
 
 ## Abstract (draft)
-Gas turbines drive compressors and generators in oil, gas and power facilities, and unplanned outages are costly. This paper presents a digital twin that supports predictive maintenance of a gas turbine by combining a physics-based compressor performance model with data-driven anomaly detection and failure prediction. The performance model computes expected pressure ratio and efficiency from ambient and operating conditions, and the residual between model and measurement is used as a health indicator. Anomaly detection and failure-prediction algorithms process these residuals together with vibration and temperature signals, and a dashboard shows the health state and the predicted time to maintenance. The approach was evaluated on [dataset or plant] containing [N] operating hours and [M] labelled degradation events. The residual-based indicator detected compressor fouling [X] days earlier than a fixed-threshold alarm, with a false-alarm rate of [Y]. The failure predictor achieved an F1 score of [Z] compared with [W] for a purely data-driven baseline that does not use the performance model. The results show that coupling a performance model with learning methods improves early detection and keeps the indicators interpretable for maintenance engineers. The method is suitable for implementation on industrial edge hardware.
+Predictive emission monitoring systems (PEMS) estimate gas-turbine emissions from process variables, but their error grows when the operating conditions drift. This paper studies conformal prediction intervals for the prediction of nitrogen oxides (NOx) under drift, as a monitoring add-on to a digital twin of a gas turbine. We use the public UCI gas-turbine data set (36,733 records, 2011–2015) and compare a conformal interval calibrated once with an adaptive conformal inference (ACI) scheme that updates its level online. With the fixed calibration the empirical coverage of the NOx interval fell to 0.32 as the data drifted, while ACI stayed at the nominal 0.90 level at the cost of intervals about twice as wide. The use of a small share (1–5%) of reference labels, a sweep of the ACI step size, a physics-based baseline and a second PEMS data set are [to be measured]. The results show that fixed conformal calibration should not be used for emission monitoring under drift and that the width of the adaptive interval is the price of keeping its coverage.
 
-**Index Terms:** anomaly detection; compressor fouling; condition monitoring; digital twin; gas turbine; predictive maintenance
+**Keywords:** predictive emission monitoring; conformal prediction; concept drift; gas turbine; digital twin
 
 ## Before submitting
-1. Replace every `[bracketed]` placeholder with values measured by the team on real data; no number in the draft is a result.
-2. Add author names and affiliations; confirm the abstract limits in the venue's author guidelines (the limits above are typical for the venue family).
-3. Add the experiment scripts and data description used for the results to this branch.
-4. The Word file for the submission system is prepared in the platform repository (`outputs/abstracts/`).
+1. Replace every `[bracketed]` placeholder with values the team measured; nothing marked `[to be measured]` has a result yet.
+2. Patent rule: do not disclose methods covered by this product's filed claims; a patent attorney must review before submission.
+3. Add author names and affiliations; confirm the abstract limits in the venue's author guidelines (the limits above are typical for the venue family).
+4. Numbers are the results recorded for this venue in the page database (owner's own runs). Check them against the paper-drafts before use; anything marked [to be measured] has not been measured. Only claim 8421 was read for this product; other digital-twin filings must be checked by the patent attorney.
+5. The Word file for the submission system is in the platform repository (`outputs/abstracts/`).
