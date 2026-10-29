@@ -1,0 +1,20 @@
+{
+ "dataset": "UCI Gas Turbine CO and NOx Emission (551)",
+ "performance_model": {
+  "rows_total": 36733,
+  "train_rows": 29349,
+  "test_rows_2015": 7384,
+  "RF_R2": 0.995,
+  "RF_MAE": 0.86,
+  "linear_R2": 0.9877,
+  "linear_MAE": 1.283,
+  "mean_baseline_MAE": 12.945
+ },
+ "anomaly": {
+  "contamination_fit": 0.01,
+  "flagged_2014": 0.0074,
+  "flagged_2015": 0.0272,
+  "overlap_with_top1pct_residuals_2015": 0.432
+ },
+ "note": "no failure labels: detection accuracy not measured"
+}
