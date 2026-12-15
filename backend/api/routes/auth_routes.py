@@ -56,9 +56,11 @@ def login():
     access_token = generate_token(user["id"], user["username"], user["role"], "access")
     refresh_token = generate_token(user["id"], user["username"], user["role"], "refresh")
     
-    # Store session in database
+    # Store both tokens so logout can revoke either
     access_expires = datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS)
-    session_manager.create_session(user["id"], access_token, access_expires)
+    refresh_expires = datetime.utcnow() + timedelta(days=JWT_REFRESH_EXPIRATION_DAYS)
+    session_manager.create_session(user["id"], access_token, access_expires, token_type="access")
+    session_manager.create_session(user["id"], refresh_token, refresh_expires, token_type="refresh")
     
     logger.info(f"User '{username}' logged in successfully")
     
@@ -206,25 +208,32 @@ def update_user_role(user_id):
 @api_rate_limit
 def logout():
     """
-    Logout user and revoke current token.
+    Logout user and revoke access + optional refresh tokens / all sessions.
     
     Headers:
-        Authorization: Bearer <token>
+        Authorization: Bearer <access_token>
+    Body (optional):
+        { "refresh_token": "...", "revoke_all": true }
     """
     try:
-        # Get token from header
         auth_header = request.headers.get("Authorization")
         if not auth_header or not auth_header.startswith("Bearer "):
             return jsonify({"error": "No token provided"}), 401
         
         token = auth_header.split(" ")[1]
-        
-        # Revoke token
-        if session_manager.revoke_token(token):
-            logger.info("User logged out successfully")
-            return jsonify({"message": "Logged out successfully"}), 200
+        data = request.get_json(silent=True) or {}
+        current_user = get_current_user()
+
+        if data.get("revoke_all") and current_user:
+            session_manager.revoke_all_user_sessions(current_user["user_id"])
         else:
-            return jsonify({"message": "Already logged out"}), 200
+            session_manager.revoke_token(token)
+            refresh_token_str = data.get("refresh_token")
+            if refresh_token_str:
+                session_manager.revoke_token(refresh_token_str)
+
+        logger.info("User logged out successfully")
+        return jsonify({"message": "Logged out successfully"}), 200
             
     except Exception as e:
         logger.error(f"Logout error: {e}")
@@ -257,6 +266,10 @@ def refresh_token():
     # Check if it's a refresh token
     if payload.get("type") != "refresh":
         return jsonify({"error": "Not a refresh token"}), 401
+
+    # Ensure refresh token session has not been revoked
+    if not session_manager.is_token_valid(refresh_token_str):
+        return jsonify({"error": "Refresh session revoked or expired"}), 401
     
     # Generate new access token
     new_access_token = generate_token(
@@ -268,7 +281,9 @@ def refresh_token():
     
     # Store new session
     access_expires = datetime.utcnow() + timedelta(hours=JWT_EXPIRATION_HOURS)
-    session_manager.create_session(payload["user_id"], new_access_token, access_expires)
+    session_manager.create_session(
+        payload["user_id"], new_access_token, access_expires, token_type="access"
+    )
     
     logger.info(f"Token refreshed for user {payload['username']}")
     

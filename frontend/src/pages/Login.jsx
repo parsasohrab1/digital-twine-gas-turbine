@@ -143,11 +143,9 @@ const Login = () => {
             </Button>
 
             <Box sx={{ textAlign: 'center', mt: 2 }}>
-              <Typography variant="body2" color="text.secondary">
-                Default users:
-              </Typography>
               <Typography variant="caption" display="block" color="text.secondary">
-                admin/admin123 | engineer/admin123 | operator/admin123
+                Use credentials provisioned by your administrator
+                (bootstrap via scripts/bootstrap_admin.py).
               </Typography>
             </Box>
           </Box>

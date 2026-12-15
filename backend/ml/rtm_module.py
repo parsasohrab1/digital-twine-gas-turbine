@@ -4,7 +4,10 @@ import numpy as np
 import pandas as pd
 import logging
 import joblib
-from treeinterpreter import treeinterpreter as ti
+try:
+    from treeinterpreter import treeinterpreter as ti
+except ImportError:  # optional dependency for explanation path
+    ti = None
 from .base_predictor import BasePredictor
 from backend.core import config
 
@@ -63,6 +66,8 @@ class AnomalyDetector(BasePredictor):
         """
         Explains an anomaly by calculating feature contributions using treeinterpreter.
         """
+        if ti is None:
+            return ["treeinterpreter not installed"]
         if not self.explain_model:
             return ["Explanation model not loaded"]
         try:

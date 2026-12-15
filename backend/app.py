@@ -19,22 +19,30 @@ app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'your-secret-key-change-
 app.config['JWT_SECRET_KEY'] = os.environ.get('JWT_SECRET_KEY', 'jwt-secret-key-change-in-production')
 app.config['JWT_ACCESS_TOKEN_EXPIRES'] = timedelta(hours=24)
 
-# Enable CORS
-CORS(app, 
-     origins=["http://localhost:5178", "http://localhost:5179", "http://localhost:5180"],
-     supports_credentials=True)
+# Enable CORS — align with primary API (backend.api.app) via env
+_cors_origins = [
+    o.strip()
+    for o in os.environ.get(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://localhost:3000",
+    ).split(",")
+    if o.strip()
+]
+CORS(app, origins=_cors_origins, supports_credentials=True)
 
 # Initialize SocketIO
-socketio = SocketIO(app, 
-                   cors_allowed_origins=["http://localhost:5178", "http://localhost:5179", "http://localhost:5180"],
-                   async_mode='threading')
+socketio = SocketIO(app, cors_allowed_origins=_cors_origins, async_mode='threading')
 
-# Mock users database
-USERS = {
-    'admin': {'password': 'admin123', 'role': 'admin', 'id': 1},
-    'engineer': {'password': 'admin123', 'role': 'engineer', 'id': 2},
-    'operator': {'password': 'admin123', 'role': 'operator', 'id': 3},
-}
+# Legacy mock-user app is disabled. Use backend.api.app + DB auth + bootstrap_admin.
+# Set ALLOW_LEGACY_MOCK_AUTH=true only for local experiments (never production).
+USERS = {}
+if os.environ.get("ALLOW_LEGACY_MOCK_AUTH", "").lower() in ("1", "true", "yes"):
+    # Passwords must come from env — no hardcoded defaults in repo
+    _admin_pw = os.environ.get("LEGACY_ADMIN_PASSWORD")
+    if _admin_pw:
+        USERS = {
+            "admin": {"password": _admin_pw, "role": "admin", "id": 1},
+        }
 
 # Store CSRF tokens (in production, use Redis or database)
 csrf_tokens = {}

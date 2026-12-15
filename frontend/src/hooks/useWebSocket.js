@@ -1,51 +1,49 @@
 // src/hooks/useWebSocket.js
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import webSocketClient from '../api/webSocketClient';
 
 /**
- * A custom hook to manage WebSocket interactions.
- * @param {Object} eventHandlers - An object where keys are event names and values are handler functions.
- * e.g., { 'new_data': (data) => console.log(data) }
+ * Manage WebSocket listeners without clearing handlers registered by other components.
+ * @param {Object} eventHandlers - map of event name -> handler
  */
 const useWebSocket = (eventHandlers) => {
   const [isConnected, setIsConnected] = useState(webSocketClient.socket?.connected || false);
+  const handlersRef = useRef(eventHandlers);
+  handlersRef.current = eventHandlers;
 
   useEffect(() => {
-    // Connect the socket
     webSocketClient.connect();
 
-    // Setup basic connection listeners
     const onConnect = () => setIsConnected(true);
     const onDisconnect = () => setIsConnected(false);
 
     webSocketClient.on('connect', onConnect);
     webSocketClient.on('disconnect', onDisconnect);
 
-    // Register all custom event handlers passed to the hook
-    for (const eventName in eventHandlers) {
-      if (Object.hasOwnProperty.call(eventHandlers, eventName)) {
-        webSocketClient.on(eventName, eventHandlers[eventName]);
-      }
-    }
-
-    // Cleanup function when the component unmounts
-    return () => {
-      console.log('Cleaning up WebSocket listeners...');
-      webSocketClient.off('connect');
-      webSocketClient.off('disconnect');
-      
-      // Remove all custom event handlers
-      for (const eventName in eventHandlers) {
-        if (Object.hasOwnProperty.call(eventHandlers, eventName)) {
-          webSocketClient.off(eventName);
+    const boundHandlers = {};
+    const current = handlersRef.current || {};
+    Object.keys(current).forEach((eventName) => {
+      const handler = (...args) => {
+        const latest = handlersRef.current?.[eventName];
+        if (typeof latest === 'function') {
+          latest(...args);
         }
-      }
-      
-      // We might not want to disconnect globally here if other components use it.
-      // webSocketClient.disconnect(); 
+      };
+      boundHandlers[eventName] = handler;
+      webSocketClient.on(eventName, handler);
+    });
+
+    return () => {
+      webSocketClient.off('connect', onConnect);
+      webSocketClient.off('disconnect', onDisconnect);
+      Object.entries(boundHandlers).forEach(([eventName, handler]) => {
+        webSocketClient.off(eventName, handler);
+      });
     };
-  }, [eventHandlers]); // Rerun effect if handlers change
+    // Stabilize on keys only — handlers read via ref
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Object.keys(eventHandlers || {}).sort().join('|')]);
 
   const emit = useCallback((eventName, data) => {
     webSocketClient.emit(eventName, data);

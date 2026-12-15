@@ -1,41 +1,39 @@
 # Edge Computing Module Dockerfile
 
-FROM python:3.10-slim
+FROM python:3.11-slim
 
-# Set working directory
 WORKDIR /app
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
+RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
     g++ \
-    && rm -rf /var/lib/apt/lists/*
+    curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --create-home appuser
 
-# Copy requirements
 COPY requirements.txt .
-
-# Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy edge module
 COPY edge/ ./edge/
 COPY artifacts/ ./artifacts/
 
-# Create data directory for edge storage
-RUN mkdir -p /app/edge_data
+RUN mkdir -p /app/edge_data \
+    && chown -R appuser:appuser /app
 
-# Set environment variables
-ENV PYTHONPATH=/app
-ENV EDGE_MODE=auto
-ENV EDGE_RTM_ENABLED=true
-ENV EDGE_DVR_ENABLED=true
-ENV EDGE_ALERTS_ENABLED=true
-ENV CLOUD_SYNC_ENABLED=true
-ENV CLOUD_SYNC_INTERVAL=60
+ENV PYTHONPATH=/app \
+    EDGE_MODE=auto \
+    EDGE_RTM_ENABLED=true \
+    EDGE_DVR_ENABLED=true \
+    EDGE_ALERTS_ENABLED=true \
+    CLOUD_SYNC_ENABLED=true \
+    CLOUD_SYNC_INTERVAL=60 \
+    ENABLE_EQUIPMENT_WRITE=false \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 
-# Expose port for health check (optional)
+USER appuser
+
 EXPOSE 8080
 
-# Run edge gateway
 CMD ["python", "-m", "edge.main"]
-

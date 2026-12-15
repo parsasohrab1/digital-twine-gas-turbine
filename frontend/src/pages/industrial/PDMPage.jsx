@@ -53,10 +53,13 @@ const PDMPage = () => {
     };
   };
 
-  // PDM Data
+  // PDM Data — DEMO placeholders until /api/pdm is wired; clearly labeled
   const [pdmData, setPdmData] = useState({
-    rul: 45, // Remaining Useful Life in days
-    healthScore: 87,
+    _data_mode: 'demo',
+    rul: null, // Remaining Useful Life in days (null = awaiting live API)
+    healthScore: null,
+    demoRul: 45,
+    demoHealthScore: 87,
     maintenanceSchedule: [
       { 
         component: 'Turbine Blades (Stage 1)', 
@@ -657,7 +660,7 @@ const PDMPage = () => {
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CircularGauge
-                  value={pdmData.rul}
+                  value={pdmData.rul ?? pdmData.demoRul}
                   min={0}
                   max={60}
                   label="RUL"
@@ -667,7 +670,12 @@ const PDMPage = () => {
                 />
               </Box>
               <Typography variant="h4" sx={{ color: '#FFFFFF', textAlign: 'center', mt: 2 }}>
-                {pdmData.rul} days
+                {pdmData.rul ?? pdmData.demoRul} days
+                {pdmData._data_mode === 'demo' && (
+                  <Typography component="span" variant="caption" sx={{ display: 'block', color: '#FF9800' }}>
+                    DEMO placeholder (not live API)
+                  </Typography>
+                )}
               </Typography>
             </CardContent>
           </Card>
@@ -680,7 +688,7 @@ const PDMPage = () => {
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <CircularGauge
-                  value={pdmData.healthScore}
+                  value={pdmData.healthScore ?? pdmData.demoHealthScore}
                   min={0}
                   max={100}
                   label="Health"
@@ -690,7 +698,12 @@ const PDMPage = () => {
                 />
               </Box>
               <Typography variant="h4" sx={{ color: '#FFFFFF', textAlign: 'center', mt: 2 }}>
-                {pdmData.healthScore}%
+                {pdmData.healthScore ?? pdmData.demoHealthScore}%
+                {pdmData._data_mode === 'demo' && (
+                  <Typography component="span" variant="caption" sx={{ display: 'block', color: '#FF9800' }}>
+                    DEMO placeholder (not live API)
+                  </Typography>
+                )}
               </Typography>
             </CardContent>
           </Card>
