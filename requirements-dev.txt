@@ -22,3 +22,10 @@ faker==21.0.0
 # Documentation
 sphinx==7.2.6
 sphinx-rtd-theme==2.0.0
+
+# Optional heavy ML stacks — install only when needed for specific notebooks/tests.
+# Do NOT require in default CI to keep collection reliable:
+#   pip install torch
+#   pip install tensorflow
+#   pip install skl2onnx
+# Mark such tests with @pytest.mark.optional_ml and skip if import fails.

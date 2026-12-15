@@ -48,11 +48,12 @@ def auth_headers():
     """Generate authentication headers with JWT token."""
     secret_key = os.getenv("JWT_SECRET_KEY", "test-secret-key-for-testing-only")
     
-    def _create_token(user_id=1, username="testuser", role="admin"):
+    def _create_token(user_id=1, username="testuser", role="admin", token_type="access"):
         payload = {
             "user_id": user_id,
             "username": username,
             "role": role,
+            "type": token_type,
             "exp": datetime.utcnow() + timedelta(hours=24),
             "iat": datetime.utcnow(),
         }
