@@ -1,0 +1,36 @@
+{
+  "product": "digital-twin-gas-turbine",
+  "competitors": [
+    {
+      "name": "GE Vernova SmartSignal / Digital Twin",
+      "home": "https://www.gevernova.com/software/innovation/digital-twin-technology",
+      "feeds": [
+        "https://www.gevernova.com/news/rss.xml"
+      ],
+      "keywords": ["SmartSignal", "digital twin", "APM", "gas turbine"]
+    },
+    {
+      "name": "Baker Hughes iCenter / Cordant / Dynamic L1",
+      "home": "https://www.bakerhughes.com/case-study/extending-inspection-intervals-exxonmobils-critical-gas-turbines-digital",
+      "feeds": [
+        "https://www.bakerhughes.com/rss.xml"
+      ],
+      "keywords": ["iCenter", "Cordant", "Dynamic L1", "gas turbine", "RUL"]
+    },
+    {
+      "name": "Siemens Energy digital twin / ATOM (literature watch)",
+      "home": "https://www.siemens-energy.com/",
+      "feeds": [],
+      "keywords": ["ATOM", "digital twin", "gas turbine", "agentic"]
+    }
+  ],
+  "technology_keywords": [
+    "gas turbine digital twin",
+    "predictive maintenance turbomachinery",
+    "OPC-UA closed loop optimization",
+    "ONNX edge anomaly detection industrial"
+  ],
+  "optional_secrets": {
+    "NEWS_API_KEY": "Optional; if set, competitor_watch may query a news API. Basic mode needs no secrets."
+  }
+}
