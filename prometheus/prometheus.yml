@@ -5,43 +5,36 @@ global:
     monitor: 'digital-twin-monitor'
 
 scrape_configs:
-  # Prometheus itself
   - job_name: 'prometheus'
     static_configs:
       - targets: ['localhost:9090']
 
-  # Backend API
+  # Flask / gunicorn Prometheus client (backend.core.metrics)
   - job_name: 'backend-api'
     static_configs:
       - targets: ['backend:8000']
     metrics_path: '/metrics'
 
-  # Kafka Consumer Lag (via JMX Exporter if available)
-  - job_name: 'kafka'
-    static_configs:
-      - targets: ['kafka:9092']
-
-  # DVR Consumer
   - job_name: 'dvr-consumer'
     static_configs:
       - targets: ['dvr-consumer:8000']
     metrics_path: '/metrics'
 
-  # RTM Consumer
   - job_name: 'rtm-consumer'
     static_configs:
       - targets: ['rtm-consumer:8000']
     metrics_path: '/metrics'
 
-  # RTO Consumer
   - job_name: 'rto-consumer'
     static_configs:
       - targets: ['rto-consumer:8000']
     metrics_path: '/metrics'
 
-  # InfluxDB (if metrics available)
-  - job_name: 'influxdb'
+  - job_name: 'db-streamer'
     static_configs:
-      - targets: ['influxdb:8086']
+      - targets: ['db-streamer:8000']
     metrics_path: '/metrics'
 
+  # Note: Kafka broker port 9092 is NOT a Prometheus metrics endpoint.
+  # Enable a JMX exporter sidecar and point targets here when available.
+  # InfluxDB 2.x does not expose Prometheus /metrics on 8086 by default.
