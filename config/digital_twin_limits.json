@@ -1,0 +1,22 @@
+{
+  "_documentation": "Operational limits for Digital Twin safety checks. Values are engineering placeholders pending OEM/site validation.",
+  "_basis": "Conservative demo defaults derived from prior project heuristics — replace with asset-specific limits before production control.",
+  "Vibration": {
+    "max": 1.5,
+    "hard_max": 2.0,
+    "max_delta": 0.3,
+    "unit": "mm/s (project convention — confirm sensor units)"
+  },
+  "Efficiency": {
+    "min": 0.75,
+    "hard_min": 0.0,
+    "hard_max": 1.0,
+    "max_delta": 0.1,
+    "unit": "fraction"
+  },
+  "Power_Consumption": {
+    "max": 8000,
+    "hard_max": 10000,
+    "unit": "kW"
+  }
+}

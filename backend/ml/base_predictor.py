@@ -1,7 +1,11 @@
 # backend/ml/base_predictor.py
 
-import onnxruntime as ort
 import logging
+
+try:
+    import onnxruntime as ort
+except ImportError:  # pragma: no cover - environment without onnxruntime
+    ort = None
 
 
 class BasePredictor:
@@ -11,6 +15,10 @@ class BasePredictor:
         self.load_model()
 
     def load_model(self):
+        if ort is None:
+            logging.warning("onnxruntime not available; model session not loaded")
+            self.session = None
+            return
         try:
             self.session = ort.InferenceSession(self.model_path)
             logging.info(f"✅ Model loaded successfully from {self.model_path}")
