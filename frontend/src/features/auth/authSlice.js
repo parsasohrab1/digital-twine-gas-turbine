@@ -3,9 +3,11 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import apiClient from '../../api/apiClient';
 import { 
-  setToken, 
+  setToken,
+  setRefreshToken,
   setUser, 
   getToken, 
+  getRefreshToken,
   getUser, 
   clearAuthData 
 } from '../../utils/storage';
@@ -14,7 +16,6 @@ import { logAuthError } from '../../utils/errorLogger';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
-// Async thunks for authentication
 export const loginUser = createAsyncThunk(
   'auth/login',
   async ({ username, password }, { rejectWithValue }) => {
@@ -23,23 +24,30 @@ export const loginUser = createAsyncThunk(
         username,
         password,
       });
-      
-      // Store token in sessionStorage (more secure than localStorage)
-      if (response.data.token) {
-        setToken(response.data.token);
+
+      const accessToken = response.data.access_token || response.data.token;
+      const refreshToken = response.data.refresh_token;
+
+      if (accessToken) {
+        setToken(accessToken);
+      }
+      if (refreshToken) {
+        setRefreshToken(refreshToken);
       }
       if (response.data.user) {
         setUser(response.data.user);
       }
       
-      // Initialize CSRF token after successful login
       initializeCsrfToken();
       
-      return response.data;
+      return {
+        ...response.data,
+        token: accessToken,
+      };
     } catch (error) {
       logAuthError(error, 'login');
       return rejectWithValue(
-        error.response?.data?.message || 'Login failed'
+        error.response?.data?.error || error.response?.data?.message || 'Login failed'
       );
     }
   }
@@ -60,7 +68,7 @@ export const registerUser = createAsyncThunk(
     } catch (error) {
       logAuthError(error, 'register');
       return rejectWithValue(
-        error.response?.data?.message || 'Registration failed'
+        error.response?.data?.error || error.response?.data?.message || 'Registration failed'
       );
     }
   }
@@ -71,27 +79,27 @@ export const logoutUser = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const token = getToken();
+      const refreshToken = getRefreshToken();
       if (token) {
-        await apiClient.post(`${API_BASE_URL}/auth/logout`, {});
+        await apiClient.post(`${API_BASE_URL}/auth/logout`, {
+          refresh_token: refreshToken,
+          revoke_all: true,
+        });
       }
     } catch (error) {
-      // Continue with logout even if API call fails
       logAuthError(error, 'logout');
     } finally {
-      // Always clear sessionStorage (more secure)
       clearAuthData();
     }
   }
 );
 
-// Load user from sessionStorage on app start
 const loadUserFromStorage = () => {
   try {
     const token = getToken();
     const user = getUser();
     
     if (token && user) {
-      // Initialize CSRF token if user is authenticated
       initializeCsrfToken();
       
       return {
@@ -136,7 +144,6 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Login
       .addCase(loginUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -155,7 +162,6 @@ const authSlice = createSlice({
         state.token = null;
         state.error = action.payload;
       })
-      // Register
       .addCase(registerUser.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -171,7 +177,6 @@ const authSlice = createSlice({
         state.registerSuccess = false;
         state.error = action.payload;
       })
-      // Logout
       .addCase(logoutUser.fulfilled, (state) => {
         state.isAuthenticated = false;
         state.user = null;
@@ -184,4 +189,3 @@ const authSlice = createSlice({
 
 export const { clearError, clearRegisterSuccess, updateUser } = authSlice.actions;
 export default authSlice.reducer;
-

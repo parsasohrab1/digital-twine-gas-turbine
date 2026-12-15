@@ -165,18 +165,19 @@ const ThreeDAnalysis = () => {
     },
   ]);
 
-  // 3D model mesh data (simplified representation)
+  // Viewer metadata — 2D canvas schematic (not a loaded GLTF/WebGL mesh)
   const modelMeshData = {
-    totalVertices: 26350,
-    totalFaces: 52700,
+    totalVertices: 0,
+    totalFaces: 0,
     boundingBox: {
       min: { x: -2, y: -2, z: -4 },
       max: { x: 2, y: 2, z: 4 }
     },
     center: { x: 0, y: 0, z: 0 },
-    fileSize: '12.5 MB',
-    format: 'GLTF 2.0',
-    lastUpdated: new Date().toISOString()
+    fileSize: 'n/a',
+    format: '2D Canvas Schematic (not GLTF)',
+    lastUpdated: new Date().toISOString(),
+    _data_mode: 'demo',
   };
 
   // Temperature heat map data (3D coordinates with temperature values)
@@ -219,8 +220,8 @@ const ThreeDAnalysis = () => {
   return (
     <Box>
       <PageHeader
-        title="3D Analysis Operations"
-        subtitle="Interactive 3D visualization of the gas turbine model with real-time data."
+        title="Schematic Analysis Operations"
+        subtitle="2D canvas schematic viewer (not a WebGL/GLTF 3D mesh). Demo overlays labeled as such."
       />
       <Grid container spacing={3}>
         {/* 3D Viewer */}

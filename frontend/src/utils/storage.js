@@ -1,41 +1,17 @@
 /**
- * Secure Storage Utility
- * 
- * Manages tokens and user data using sessionStorage for enhanced security.
- * sessionStorage is automatically cleared when the browser tab is closed,
- * reducing the window of opportunity for XSS attacks.
- * 
- * @module utils/storage
- * @example
- * ```javascript
- * import { setToken, getToken, clearAuthData } from './utils/storage';
- * 
- * // Set token
- * setToken('jwt-token-here');
- * 
- * // Get token
- * const token = getToken();
- * 
- * // Clear all auth data
- * clearAuthData();
- * ```
- */
-
-/**
- * Storage keys used for sessionStorage
- * @constant {Object} STORAGE_KEYS
+ * Auth storage helpers.
+ * Prefer short-lived access tokens in sessionStorage.
+ * Full httpOnly cookie transport requires backend Set-Cookie support (tracked as follow-up).
  */
 
 const STORAGE_KEYS = {
   TOKEN: 'token',
+  REFRESH_TOKEN: 'refresh_token',
   USER: 'user',
   CSRF_TOKEN: 'csrf_token',
+  DATA_MODE: 'data_mode',
 };
 
-/**
- * Get token from sessionStorage
- * @returns {string|null} Token or null if not found
- */
 export const getToken = () => {
   try {
     return sessionStorage.getItem(STORAGE_KEYS.TOKEN);
@@ -45,10 +21,6 @@ export const getToken = () => {
   }
 };
 
-/**
- * Set token in sessionStorage
- * @param {string} token - JWT token
- */
 export const setToken = (token) => {
   try {
     if (token) {
@@ -61,9 +33,6 @@ export const setToken = (token) => {
   }
 };
 
-/**
- * Remove token from sessionStorage
- */
 export const removeToken = () => {
   try {
     sessionStorage.removeItem(STORAGE_KEYS.TOKEN);
@@ -72,10 +41,35 @@ export const removeToken = () => {
   }
 };
 
-/**
- * Get user data from sessionStorage
- * @returns {Object|null} User object or null if not found
- */
+export const getRefreshToken = () => {
+  try {
+    return sessionStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+  } catch (error) {
+    console.error('Error getting refresh token from storage:', error);
+    return null;
+  }
+};
+
+export const setRefreshToken = (token) => {
+  try {
+    if (token) {
+      sessionStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, token);
+    } else {
+      sessionStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+    }
+  } catch (error) {
+    console.error('Error setting refresh token in storage:', error);
+  }
+};
+
+export const removeRefreshToken = () => {
+  try {
+    sessionStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
+  } catch (error) {
+    console.error('Error removing refresh token from storage:', error);
+  }
+};
+
 export const getUser = () => {
   try {
     const userStr = sessionStorage.getItem(STORAGE_KEYS.USER);
@@ -86,10 +80,6 @@ export const getUser = () => {
   }
 };
 
-/**
- * Set user data in sessionStorage
- * @param {Object} user - User object
- */
 export const setUser = (user) => {
   try {
     if (user) {
@@ -102,9 +92,6 @@ export const setUser = (user) => {
   }
 };
 
-/**
- * Remove user data from sessionStorage
- */
 export const removeUser = () => {
   try {
     sessionStorage.removeItem(STORAGE_KEYS.USER);
@@ -113,19 +100,33 @@ export const removeUser = () => {
   }
 };
 
-/**
- * Clear all authentication data from sessionStorage
- */
+export const getDataMode = () => {
+  try {
+    return (
+      sessionStorage.getItem(STORAGE_KEYS.DATA_MODE) ||
+      import.meta.env.VITE_DATA_MODE ||
+      'simulation'
+    );
+  } catch {
+    return 'simulation';
+  }
+};
+
+export const setDataMode = (mode) => {
+  try {
+    sessionStorage.setItem(STORAGE_KEYS.DATA_MODE, mode);
+  } catch (error) {
+    console.error('Error setting data mode:', error);
+  }
+};
+
 export const clearAuthData = () => {
   removeToken();
+  removeRefreshToken();
   removeUser();
   removeCsrfToken();
 };
 
-/**
- * Get CSRF token from sessionStorage
- * @returns {string|null} CSRF token or null if not found
- */
 export const getCsrfToken = () => {
   try {
     return sessionStorage.getItem(STORAGE_KEYS.CSRF_TOKEN);
@@ -135,10 +136,6 @@ export const getCsrfToken = () => {
   }
 };
 
-/**
- * Set CSRF token in sessionStorage
- * @param {string} token - CSRF token
- */
 export const setCsrfToken = (token) => {
   try {
     if (token) {
@@ -151,9 +148,6 @@ export const setCsrfToken = (token) => {
   }
 };
 
-/**
- * Remove CSRF token from sessionStorage
- */
 export const removeCsrfToken = () => {
   try {
     sessionStorage.removeItem(STORAGE_KEYS.CSRF_TOKEN);
@@ -162,11 +156,6 @@ export const removeCsrfToken = () => {
   }
 };
 
-/**
- * Check if user is authenticated (has token)
- * @returns {boolean} True if authenticated
- */
 export const isAuthenticated = () => {
   return !!getToken();
 };
-

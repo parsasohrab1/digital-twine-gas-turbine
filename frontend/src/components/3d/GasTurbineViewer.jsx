@@ -273,12 +273,15 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
           </IconButton>
         </Tooltip>
 
-        <Tooltip title="3D Rotation">
-          <IconButton
-            sx={{ backgroundColor: 'rgba(156, 39, 176, 0.9)', color: '#FFF' }}
-          >
-            <ThreeDRotation />
-          </IconButton>
+        <Tooltip title="Schematic rotate (2D canvas — not WebGL/3D mesh)">
+          <span>
+            <IconButton
+              disabled
+              sx={{ backgroundColor: 'rgba(156, 39, 176, 0.4)', color: '#FFF' }}
+            >
+              <ThreeDRotation />
+            </IconButton>
+          </span>
         </Tooltip>
       </Box>
 
@@ -330,16 +333,16 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
         maxWidth: 300
       }}>
         <Typography variant="caption" sx={{ color: '#8BC34A', display: 'block', mb: 0.5, fontWeight: 'bold' }}>
-          Interactive 3D Model
+          Interactive 2D Schematic Viewer
+        </Typography>
+        <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
+          • Canvas schematic (not GLTF/WebGL 3D)
         </Typography>
         <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
           • Click colored dots to select components
         </Typography>
         <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
-          • Use controls to zoom and rotate
-        </Typography>
-        <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
-          • Press play for auto-rotation
+          • Use zoom / play for 2D pan-rotate simulation
         </Typography>
       </Paper>
     </Box>

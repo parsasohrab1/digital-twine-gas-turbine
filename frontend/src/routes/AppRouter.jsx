@@ -8,24 +8,21 @@ import Login from '../pages/Login.jsx';
 import ProtectedRoute from '../components/auth/ProtectedRoute.jsx';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 
-// Industrial Pages
-import DisplayPage from '../pages/industrial/DisplayPage';
-import GraphAnalysisPage from '../pages/industrial/GraphAnalysisPage';
-import ControlPage from '../pages/industrial/ControlPage';
-import RealTimeOptimizationPage from '../pages/industrial/RealTimeOptimizationPage';
-import PDMPage from '../pages/industrial/PDMPage';
-import TestChartsPage from '../pages/industrial/TestChartsPage';
+// Lazy-load heavy pages for smaller main bundle
+const DisplayPage = React.lazy(() => import('../pages/industrial/DisplayPage'));
+const GraphAnalysisPage = React.lazy(() => import('../pages/industrial/GraphAnalysisPage'));
+const ControlPage = React.lazy(() => import('../pages/industrial/ControlPage'));
+const RealTimeOptimizationPage = React.lazy(() => import('../pages/industrial/RealTimeOptimizationPage'));
+const PDMPage = React.lazy(() => import('../pages/industrial/PDMPage'));
+const TestChartsPage = React.lazy(() => import('../pages/industrial/TestChartsPage'));
 
-// Lazy load pages for better performance
 const Overview = React.lazy(() => import('../pages/Overview.jsx'));
 const Monitoring = React.lazy(() => import('../pages/Monitoring.jsx'));
 const Optimization = React.lazy(() => import('../pages/Optimization.jsx'));
 const Maintenance = React.lazy(() => import('../pages/Maintenance.jsx'));
 const Alarms = React.lazy(() => import('../pages/Alarms.jsx'));
-const Control = React.lazy(() => import('../pages/Control.jsx'));
 const ThreeDAnalysis = React.lazy(() => import('../pages/ThreeDAnalysis.jsx'));
 const Checklist = React.lazy(() => import('../pages/Checklist.jsx'));
-const GraphAnalysis = React.lazy(() => import('../pages/GraphAnalysis.jsx'));
 const Connection = React.lazy(() => import('../pages/Connection.jsx'));
 const DataLogger = React.lazy(() => import('../pages/DataLogger.jsx'));
 const CSMPage = React.lazy(() => import('../pages/CSMPage.jsx'));
@@ -38,18 +35,19 @@ const AppRouter = () => {
     <BrowserRouter>
       <Suspense fallback={<LoadingSpinner message="Loading Dashboard..." />}>
         <Routes>
-          {/* Public Routes */}
           <Route 
             path="/login" 
             element={isAuthenticated ? <Navigate to="/" replace /> : <Login />} 
           />
 
-          {/* Public Dashboard Routes - No authentication required */}
           <Route
             path="/"
-            element={<IndustrialLayout />}
+            element={
+              <ProtectedRoute>
+                <IndustrialLayout />
+              </ProtectedRoute>
+            }
           >
-            {/* Industrial Dashboard Routes */}
             <Route index element={<DisplayPage />} />
             <Route path="dashboard" element={<DisplayPage />} />
             <Route path="test-charts" element={<TestChartsPage />} />
@@ -66,17 +64,21 @@ const AppRouter = () => {
             <Route path="databases" element={<Overview />} />
             <Route path="csm" element={<CSMPage />} />
             <Route path="thermo-vision" element={<ThermovisionPage />} />
-            
-            {/* Control page - No authentication required */}
-            <Route path="control" element={<ControlPage />} />
-            
-            {/* Legacy Routes */}
+
+            <Route
+              path="control"
+              element={
+                <ProtectedRoute requiredRoles={['admin', 'engineer', 'operator']}>
+                  <ControlPage />
+                </ProtectedRoute>
+              }
+            />
+
             <Route path="monitoring" element={<Monitoring />} />
             <Route path="optimization" element={<Optimization />} />
             <Route path="maintenance" element={<Maintenance />} />
           </Route>
 
-          {/* Catch all - redirect to home */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

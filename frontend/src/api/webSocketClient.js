@@ -94,10 +94,14 @@ class WebSocketService {
     }
   }
   
-  // A function to remove a listener to prevent memory leaks
-  off(eventName) {
+  // Remove a specific listener (do not wipe all subscribers for the event)
+  off(eventName, callback) {
     if (this.socket) {
+      if (callback) {
+        this.socket.off(eventName, callback);
+      } else {
         this.socket.off(eventName);
+      }
     }
   }
 }
