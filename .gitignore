@@ -40,3 +40,5 @@ data/uci/
 
 # Large model files (regenerate with validate_trl5.py)
 results/**/*.pkl
+ops/daily-watch/out/*
+!ops/daily-watch/out/.gitkeep
