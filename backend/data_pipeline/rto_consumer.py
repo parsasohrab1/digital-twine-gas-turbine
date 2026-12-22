@@ -168,14 +168,24 @@ def main():
             validated = False
             validation_message = "Digital Twin Gas Turbine 1 validation skipped (not initialized)"
             
-            if digital_twin and digital_twin.initialized:
+            required_twin_fields = [
+                "Pressure_In",
+                "Temperature_In",
+                "Flow_Rate",
+                "Ambient_Temperature",
+            ]
+            twin_inputs_complete = all(
+                data_row.get(field) is not None for field in required_twin_fields
+            )
+
+            if digital_twin and digital_twin.initialized and twin_inputs_complete:
                 proposed_action = {"Load_Factor": float(action_value)}
                 current_state = {
-                    "Pressure_In": data_row.get("Pressure_In", 0),
-                    "Temperature_In": data_row.get("Temperature_In", 0),
-                    "Flow_Rate": data_row.get("Flow_Rate", 0),
+                    "Pressure_In": data_row.get("Pressure_In"),
+                    "Temperature_In": data_row.get("Temperature_In"),
+                    "Flow_Rate": data_row.get("Flow_Rate"),
                     "Load_Factor": current_load_factor,
-                    "Ambient_Temperature": data_row.get("Ambient_Temperature", 25),
+                    "Ambient_Temperature": data_row.get("Ambient_Temperature"),
                 }
                 
                 predicted_state, is_safe, validation_message = digital_twin.simulate_action(
@@ -192,11 +202,35 @@ def main():
                     logger.warning(f"⚠️ Digital Twin Gas Turbine 1 rejected action: {validation_message}")
                     # Use a safer, conservative action value
                     action_value = current_load_factor * 1.05  # Small conservative increase
-            
-            efficiency_gain = (action_value - current_load_factor) * 10
+            elif digital_twin and digital_twin.initialized and not twin_inputs_complete:
+                validated = False
+                validation_message = "Incomplete sensor payload; Ambient_Temperature/required fields missing"
+
+            # Prefer twin-predicted efficiency delta; fall back only with explicit label
+            efficiency_gain = None
+            efficiency_source = "heuristic"
+            if digital_twin and digital_twin.initialized and twin_inputs_complete:
+                gain = digital_twin.efficiency_gain(
+                    {
+                        "Pressure_In": data_row.get("Pressure_In"),
+                        "Temperature_In": data_row.get("Temperature_In"),
+                        "Flow_Rate": data_row.get("Flow_Rate"),
+                        "Load_Factor": current_load_factor,
+                        "Ambient_Temperature": data_row.get("Ambient_Temperature"),
+                    },
+                    {"Load_Factor": float(action_value)},
+                )
+                if gain is not None:
+                    efficiency_gain = gain * 100.0  # percent points
+                    efficiency_source = "digital_twin"
+            if efficiency_gain is None:
+                efficiency_gain = (action_value - current_load_factor) * 10
+                efficiency_source = "heuristic_load_delta"
+
             suggestion_text = (
                 f"Adjust Load Factor to {action_value:.2%} for a potential "
-                f"efficiency gain of {efficiency_gain:.1f}%."
+                f"efficiency gain of {efficiency_gain:.1f}% "
+                f"(source={efficiency_source})."
             )
             
             if validated:

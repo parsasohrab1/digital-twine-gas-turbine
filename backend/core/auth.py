@@ -127,6 +127,7 @@ def get_token_from_request() -> Optional[str]:
 def require_auth(f):
     """
     Decorator to require authentication for an endpoint.
+    Accepts only access tokens; validates session unless TESTING=true.
     Sets g.user with decoded token payload.
     """
     @wraps(f)
@@ -138,6 +139,22 @@ def require_auth(f):
         payload = decode_token(token)
         if not payload:
             return jsonify({"error": "Invalid or expired token", "code": "INVALID_TOKEN"}), 401
+
+        # Reject refresh tokens used as Bearer access tokens
+        if payload.get("type") != "access":
+            return jsonify({
+                "error": "Access token required",
+                "code": "INVALID_TOKEN_TYPE",
+            }), 401
+
+        # Enforce session revocation except in unit-test mode
+        if os.getenv("TESTING", "").lower() not in ("1", "true", "yes"):
+            from backend.core.session_manager import session_manager
+            if not session_manager.is_token_valid(token):
+                return jsonify({
+                    "error": "Session revoked or expired",
+                    "code": "SESSION_INVALID",
+                }), 401
         
         # Store user info in Flask's g object
         g.user = {

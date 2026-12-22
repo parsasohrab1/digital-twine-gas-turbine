@@ -22,7 +22,6 @@ initializeCsrfToken();
 // Initialize performance monitoring
 performanceMonitor.init();
 
-// Loading screen component
 const LoadingScreen = () => (
   <Box
     sx={{
@@ -42,19 +41,31 @@ const LoadingScreen = () => (
   </Box>
 );
 
-// Check if root element exists
+const showSafeFatalError = (element, message) => {
+  // Avoid innerHTML with untrusted error text (XSS)
+  element.replaceChildren();
+  const wrapper = document.createElement('div');
+  wrapper.style.cssText = 'padding:20px;color:#f44336;background:#000;min-height:100vh;font-family:sans-serif;';
+  const title = document.createElement('h1');
+  title.textContent = 'Application failed to start';
+  const detail = document.createElement('p');
+  detail.textContent = String(message || 'Unknown error');
+  const hint = document.createElement('p');
+  hint.textContent = 'Check the browser console (F12) for details.';
+  wrapper.append(title, detail, hint);
+  element.appendChild(wrapper);
+};
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
-  console.error('❌ Root element not found!');
-  document.body.innerHTML = '<h1 style="color: red;">Root element not found!</h1>';
+  console.error('Root element not found!');
+  const fallback = document.createElement('h1');
+  fallback.style.color = 'red';
+  fallback.textContent = 'Root element not found!';
+  document.body.replaceChildren(fallback);
 } else {
-  console.log('✅ Root element found');
-  
   try {
     const root = ReactDOM.createRoot(rootElement);
-    console.log('✅ ReactDOM root created');
-    
-    console.log('Rendering application...');
     root.render(
       <React.StrictMode>
         <ErrorBoundary>
@@ -66,16 +77,8 @@ if (!rootElement) {
         </ErrorBoundary>
       </React.StrictMode>
     );
-    console.log('✅ Application rendered');
   } catch (error) {
-    console.error('❌ Fatal error in main.jsx:', error);
-    rootElement.innerHTML = `
-      <div style="padding: 20px; color: red; background: #000; min-height: 100vh;">
-        <h1>❌ Fatal Error</h1>
-        <p><strong>Error:</strong> ${error.message || error.toString()}</p>
-        <pre style="background: #1a1a1a; padding: 10px; overflow: auto;">${error.stack || error.toString()}</pre>
-        <p>Please check the browser console (F12) for more details.</p>
-      </div>
-    `;
+    console.error('Fatal error in main.jsx:', error);
+    showSafeFatalError(rootElement, 'A fatal startup error occurred.');
   }
 }

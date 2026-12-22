@@ -1,17 +1,9 @@
 -- init/init.sql
+-- Application user is created by MySQL Docker via MYSQL_USER / MYSQL_PASSWORD.
+-- Do NOT embed passwords in this file.
 
--- Create the application user with password from environment variable
--- NOTE: The actual password should be set in the .env file
--- This is a placeholder that will be replaced by docker-entrypoint
--- DO NOT commit real passwords to version control!
-CREATE USER IF NOT EXISTS 'app_user'@'%' IDENTIFIED BY 'REPLACE_WITH_DB_PASSWORD_FROM_ENV';
-GRANT ALL PRIVILEGES ON compressor_db.* TO 'app_user'@'%';
-FLUSH PRIVILEGES;
-
--- Switch to the target database
 USE compressor_db;
 
--- Create the main data table
 CREATE TABLE IF NOT EXISTS compressor_data (
     `Time` INT PRIMARY KEY,
     `Device_ID` VARCHAR(20),
@@ -45,7 +37,6 @@ CREATE TABLE IF NOT EXISTS compressor_data (
     `vib_min` FLOAT,
     `vib_rms` FLOAT
 );
--- Add this at the end of init/init.sql
 
 CREATE TABLE IF NOT EXISTS rul_predictions (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -69,6 +60,7 @@ CREATE TABLE IF NOT EXISTS prediction_logs (
     latency_ms FLOAT,
     generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
 CREATE TABLE IF NOT EXISTS alarms (
     id INT AUTO_INCREMENT PRIMARY KEY,
     time_id INT,
@@ -81,7 +73,6 @@ CREATE TABLE IF NOT EXISTS alarms (
     source_service VARCHAR(100) DEFAULT 'rtm_consumer'
 );
 
--- Audit Trail Table (NF-512)
 CREATE TABLE IF NOT EXISTS audit_log (
     id INT AUTO_INCREMENT PRIMARY KEY,
     record_id VARCHAR(255) NOT NULL,
@@ -100,7 +91,6 @@ CREATE TABLE IF NOT EXISTS audit_log (
     INDEX idx_algorithm (algorithm_id)
 ) ENGINE=InnoDB;
 
--- Data Lineage Metadata Table (NF-511)
 CREATE TABLE IF NOT EXISTS data_lineage (
     id INT AUTO_INCREMENT PRIMARY KEY,
     record_id VARCHAR(255) NOT NULL,
@@ -114,7 +104,20 @@ CREATE TABLE IF NOT EXISTS data_lineage (
     INDEX idx_service (processing_service)
 ) ENGINE=InnoDB;
 
--- Authentication & Authorization Tables
+CREATE TABLE IF NOT EXISTS data_provenance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    record_id VARCHAR(255) NOT NULL,
+    source_system VARCHAR(100) NOT NULL,
+    source_mode VARCHAR(50) NOT NULL DEFAULT 'simulation',
+    ingestion_batch_id VARCHAR(100) NULL,
+    content_hash VARCHAR(64) NULL,
+    metadata JSON NULL,
+    ingested_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_provenance_record_source (record_id, source_system),
+    INDEX idx_batch (ingestion_batch_id),
+    INDEX idx_ingested_at (ingested_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS users (
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) UNIQUE NOT NULL,
@@ -122,6 +125,7 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'viewer',
     is_active BOOLEAN DEFAULT TRUE,
+    must_change_password BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     last_login TIMESTAMP NULL,
@@ -134,14 +138,15 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     token_hash VARCHAR(255) NOT NULL,
+    token_type VARCHAR(20) NOT NULL DEFAULT 'access',
     expires_at TIMESTAMP NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_user_id (user_id),
-    INDEX idx_expires_at (expires_at)
+    INDEX idx_expires_at (expires_at),
+    INDEX idx_token_hash (token_hash)
 );
 
--- Password Reset Tokens Table
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
@@ -154,10 +159,5 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
     INDEX idx_expires_at (expires_at)
 ) ENGINE=InnoDB;
 
--- Insert default admin user (password: admin123 - CHANGE IN PRODUCTION!)
--- Password hash for 'admin123' using bcrypt
-INSERT INTO users (username, email, password_hash, role, is_active) VALUES
-('admin', 'admin@example.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyY5Y5fQ5QX4u', 'admin', TRUE),
-('engineer', 'engineer@example.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyY5Y5fQ5QX4u', 'engineer', TRUE),
-('operator', 'operator@example.com', '$2b$12$LQv3c1yqBWVHxkd0LHAkCOYz6TtxMQJqhN8/LewY5GyY5Y5fQ5QX4u', 'operator', TRUE)
-ON DUPLICATE KEY UPDATE username=username;
+-- No default credentials are seeded here.
+-- Create the first admin with: python scripts/bootstrap_admin.py

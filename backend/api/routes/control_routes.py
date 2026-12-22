@@ -2,6 +2,7 @@
 
 import logging
 import asyncio
+import os
 import uuid
 from flask import Blueprint, jsonify, request, g
 from backend.core.auth import require_auth, require_permissions, get_current_user
@@ -10,6 +11,11 @@ from backend.core.audit_logger import get_audit_logger
 
 control_bp = Blueprint("control_routes", __name__)
 logger = logging.getLogger(__name__)
+
+
+def _equipment_write_allowed() -> bool:
+    """Hard gate: no plant writes until independent validation enables this flag."""
+    return os.getenv("ENABLE_EQUIPMENT_WRITE", "false").lower() in ("1", "true", "yes")
 
 # Initialize OPC-UA components (singleton pattern)
 _opcua_client: OPCUAClient = None
@@ -84,6 +90,13 @@ def propose_control_change():
     Propose a control parameter change (requires engineer approval).
     Implements closed-loop control with approval workflow (FR-343).
     """
+    if not _equipment_write_allowed():
+        return jsonify({
+            "error": "Equipment write disabled",
+            "code": "EQUIPMENT_WRITE_DISABLED",
+            "detail": "Set ENABLE_EQUIPMENT_WRITE=true only after independent validation.",
+        }), 403
+
     data = request.get_json()
     if not data:
         return jsonify({"error": "Invalid JSON"}), 400
@@ -191,6 +204,13 @@ def execute_action(action_id: str):
     """
     Execute an approved control action.
     """
+    if not _equipment_write_allowed():
+        return jsonify({
+            "error": "Equipment write disabled",
+            "code": "EQUIPMENT_WRITE_DISABLED",
+            "detail": "Set ENABLE_EQUIPMENT_WRITE=true only after independent validation.",
+        }), 403
+
     try:
         executor = get_control_executor()
         loop = asyncio.new_event_loop()

@@ -4,15 +4,13 @@ services:
     container_name: kafka
     ports:
       - "9092:9092"
-      - "9093:9093"  # SSL port (optional)
+      - "9093:9093"
     volumes:
-      # Mount certificates directory if SSL is enabled
       - ./kafka_certs:/etc/kafka/secrets:ro
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_PROCESS_ROLES: 'broker,controller'
       CLUSTER_ID: '${KAFKA_CLUSTER_ID}'
-      # Support both PLAINTEXT and SSL listeners
       KAFKA_LISTENERS: 'PLAINTEXT://:9092,SSL://:9093,CONTROLLER://:9094'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
       KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092,SSL://kafka:9093'
@@ -22,13 +20,6 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_CREATE_TOPICS: "sensors-raw:1:1,sensors-validated:1:1,alerts:1:1"
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      # SSL Configuration (only if certificates exist)
-      # KAFKA_SSL_KEYSTORE_LOCATION: '/etc/kafka/secrets/kafka.server.keystore.jks'
-      # KAFKA_SSL_KEYSTORE_PASSWORD: 'test1234'
-      # KAFKA_SSL_KEY_PASSWORD: 'test1234'
-      # KAFKA_SSL_TRUSTSTORE_LOCATION: '/etc/kafka/secrets/kafka.server.truststore.jks'
-      # KAFKA_SSL_TRUSTSTORE_PASSWORD: 'test1234'
-      # KAFKA_SSL_CLIENT_AUTH: 'none'
     env_file:
       - .env
     healthcheck:
@@ -39,12 +30,19 @@ services:
       start_period: 40s
 
   influxdb:
-    image: influxdb:2.7
+    image: influxdb:2.7.11
     container_name: influxdb
     ports:
       - "8086:8086"
     volumes:
       - influxdb_data:/var/lib/influxdb2
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: ${DOCKER_INFLUXDB_INIT_MODE:-setup}
+      DOCKER_INFLUXDB_INIT_USERNAME: ${DOCKER_INFLUXDB_INIT_USERNAME}
+      DOCKER_INFLUXDB_INIT_PASSWORD: ${DOCKER_INFLUXDB_INIT_PASSWORD}
+      DOCKER_INFLUXDB_INIT_ORG: ${DOCKER_INFLUXDB_INIT_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${DOCKER_INFLUXDB_INIT_BUCKET}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${DOCKER_INFLUXDB_INIT_ADMIN_TOKEN}
     env_file:
       - .env
     healthcheck:
@@ -55,7 +53,7 @@ services:
       start_period: 30s
 
   mysql:
-    image: mysql:8.0
+    image: mysql:8.0.40
     container_name: mysql
     ports:
       - "3307:3306"
@@ -65,16 +63,19 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER:-app_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     env_file:
       - .env
     healthcheck:
-      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 15s
       timeout: 20s
       retries: 10
-      start_period: 10s
+      start_period: 30s
 
   timescaledb:
-    image: timescale/timescaledb:latest-pg15
+    image: timescale/timescaledb:2.17.2-pg15
     container_name: timescaledb
     ports:
       - "5433:5432"
@@ -84,7 +85,7 @@ services:
     environment:
       POSTGRES_DB: ${TIMESCALEDB_DATABASE:-digitaltwin}
       POSTGRES_USER: ${TIMESCALEDB_USER:-postgres}
-      POSTGRES_PASSWORD: ${TIMESCALEDB_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${TIMESCALEDB_PASSWORD}
       TIMESCALEDB_TELEMETRY: ${TIMESCALEDB_TELEMETRY:-off}
     env_file:
       - .env
@@ -96,23 +97,10 @@ services:
       start_period: 30s
     restart: unless-stopped
 
-  # TimescaleDB Multi-node setup (optional, for production)
-  # Uncomment and configure for multi-node deployment
-  # timescaledb-data:
-  #   image: timescale/timescaledb:latest-pg15
-  #   container_name: timescaledb-data
-  #   environment:
-  #     POSTGRES_DB: ${TIMESCALEDB_DATABASE}
-  #     POSTGRES_USER: ${TIMESCALEDB_USER}
-  #     POSTGRES_PASSWORD: ${TIMESCALEDB_PASSWORD}
-  #   volumes:
-  #     - timescaledb_data_node:/var/lib/postgresql/data
-  #   command: postgres -c shared_preload_libraries=timescaledb
-  #   restart: unless-stopped
-
   db-importer:
     build: .
     container_name: db-importer
+    user: "10001:10001"
     command: python scripts/import_to_db.py
     environment:
       - PYTHONPATH=/app
@@ -121,10 +109,12 @@ services:
         condition: service_healthy
     env_file:
       - .env
+    restart: "no"
 
   db-streamer:
     build: .
     container_name: db-streamer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/db_streamer.py
     environment:
       - PYTHONPATH=/app
@@ -132,14 +122,23 @@ services:
       db-importer:
         condition: service_completed_successfully
       kafka:
-        condition: service_started
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
     env_file:
       - .env
     restart: on-failure
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   influx-writer:
     build: .
     container_name: influx-writer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/kafka_consumer_influx.py
     environment:
       - PYTHONPATH=/app
@@ -147,7 +146,9 @@ services:
       db-streamer:
         condition: service_started
       influxdb:
-        condition: service_started
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     env_file:
       - .env
     restart: on-failure
@@ -155,10 +156,13 @@ services:
   dvr-consumer:
     build: .
     container_name: dvr-consumer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/dvr_consumer.py
     environment:
       - PYTHONPATH=/app
     depends_on:
+      kafka:
+        condition: service_healthy
       db-streamer:
         condition: service_started
     env_file:
@@ -168,11 +172,13 @@ services:
   rtm-consumer:
     build: .
     container_name: rtm-consumer
-    command: >
-      bash -c "sleep 10 && python -u backend/data_pipeline/rtm_consumer.py"
+    user: "10001:10001"
+    command: python -u backend/data_pipeline/rtm_consumer.py
     environment:
       - PYTHONPATH=/app
     depends_on:
+      kafka:
+        condition: service_healthy
       db-streamer:
         condition: service_started
     env_file:
@@ -182,6 +188,7 @@ services:
   rto-consumer:
     build: .
     container_name: rto-consumer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/rto_consumer.py
     environment:
       - PYTHONPATH=/app
@@ -190,36 +197,46 @@ services:
         condition: service_started
       mysql:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
     env_file:
       - .env
     restart: on-failure
-      
+
   pdm-batch-runner:
     build: .
     container_name: pdm-batch-runner
+    user: "10001:10001"
     command: python backend/data_pipeline/pdm_batch.py
     environment:
       - PYTHONPATH=/app
     depends_on:
       influx-writer:
         condition: service_started
+      influxdb:
+        condition: service_healthy
     env_file:
       - .env
+    restart: "no"
 
   backend:
     build: .
     container_name: backend
+    user: "10001:10001"
     command: gunicorn --worker-class eventlet --workers 1 --bind 0.0.0.0:5000 backend.api.app:app
     ports:
       - "5000:5000"
-      - "8000:8000"  # Prometheus metrics endpoint
+      - "8000:8000"
     volumes:
       - .:/app
     env_file:
       - .env
     environment:
       - PYTHONPATH=/app
+      - ENABLE_EQUIPMENT_WRITE=${ENABLE_EQUIPMENT_WRITE:-false}
     depends_on:
+      mysql:
+        condition: service_healthy
       rto-consumer:
         condition: service_started
       pdm-batch-runner:
@@ -233,41 +250,56 @@ services:
       start_period: 40s
 
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v2.55.1
     container_name: prometheus
+    user: "65534:65534"
     ports:
       - "9090:9090"
     volumes:
-      - ./prometheus:/etc/prometheus
+      - ./prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
       - '--web.console.libraries=/usr/share/prometheus/console_libraries'
       - '--web.console.templates=/usr/share/prometheus/consoles'
-    env_file:
-      - .env
+    depends_on:
+      backend:
+        condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:11.3.1
     container_name: grafana
+    user: "472:472"
     ports:
       - "3000:3000"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning
-      - ./grafana/dashboards:/var/lib/grafana/dashboards
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
       - GF_INSTALL_PLUGINS=grafana-influxdb-datasource
     env_file:
       - .env
     depends_on:
-      - prometheus
-      - influxdb
+      prometheus:
+        condition: service_started
+      influxdb:
+        condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.18.0
@@ -275,23 +307,37 @@ services:
     ports:
       - "5001:5000"
     environment:
-      - MLFLOW_BACKEND_STORE_URI=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
-      - MLFLOW_DEFAULT_ARTIFACT_ROOT=s3://mlflow-artifacts/
+      MLFLOW_BACKEND_STORE_URI: mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
+      MLFLOW_DEFAULT_ARTIFACT_ROOT: ${MLFLOW_DEFAULT_ARTIFACT_ROOT:-/mlflow/artifacts}
     volumes:
       - mlflow_data:/mlflow
+    command: >
+      mlflow server
+      --host 0.0.0.0
+      --port 5000
+      --backend-store-uri mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
+      --default-artifact-root ${MLFLOW_DEFAULT_ARTIFACT_ROOT:-/mlflow/artifacts}
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     env_file:
       - .env
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
 
   edge-gateway:
     build:
       context: .
       dockerfile: edge/Dockerfile
     container_name: edge-gateway
+    user: "10001:10001"
     ports:
-      - "8080:8080"  # Health check endpoint (optional)
+      - "8080:8080"
     environment:
       - PYTHONPATH=/app
       - EDGE_MODE=${EDGE_MODE:-auto}
@@ -303,27 +349,29 @@ services:
       - CLOUD_SYNC_INTERVAL=${CLOUD_SYNC_INTERVAL:-60}
       - CLOUD_HEALTH_CHECK_INTERVAL=${CLOUD_HEALTH_CHECK_INTERVAL:-30}
       - EDGE_DATA_RETENTION_HOURS=${EDGE_DATA_RETENTION_HOURS:-168}
+      - ENABLE_EQUIPMENT_WRITE=${ENABLE_EQUIPMENT_WRITE:-false}
     volumes:
       - edge_data:/app/edge_data
-      - ./artifacts:/app/artifacts:ro  # Read-only access to models
+      - ./artifacts:/app/artifacts:ro
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     env_file:
       - .env
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import sys; sys.exit(0)"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3
       start_period: 20s
 
   mqtt-broker:
-    image: eclipse-mosquitto:2.0
+    image: eclipse-mosquitto:2.0.20
     container_name: mqtt-broker
     ports:
-      - "1883:1883"   # MQTT port
-      - "9001:9001"   # WebSocket port
+      - "1883:1883"
+      - "9001:9001"
     volumes:
       - ./mqtt/config:/mosquitto/config:ro
       - mqtt_data:/mosquitto/data
@@ -333,7 +381,7 @@ services:
       - MOSQUITTO_PASSWORD=${MQTT_PASSWORD:-}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mosquitto_sub", "-h", "localhost", "-t", "$$SYS/health", "-C", "1"]
+      test: ["CMD-SHELL", "mosquitto_sub -h localhost -t '$$SYS/#' -C 1 -W 3 || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -341,6 +389,7 @@ services:
   mqtt-consumer:
     build: .
     container_name: mqtt-consumer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/mqtt_consumer.py
     environment:
       - PYTHONPATH=/app
@@ -352,8 +401,10 @@ services:
       - KAFKA_BROKER_URL=kafka:9092
       - KAFKA_RAW_TOPIC=sensors-raw
     depends_on:
-      - mqtt-broker
-      - kafka
+      mqtt-broker:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     env_file:
       - .env
     restart: unless-stopped
@@ -361,6 +412,7 @@ services:
   timescaledb-writer:
     build: .
     container_name: timescaledb-writer
+    user: "10001:10001"
     command: python -u backend/data_pipeline/timescaledb_writer.py
     environment:
       - PYTHONPATH=/app
@@ -370,31 +422,38 @@ services:
       - TIMESCALEDB_PORT=5432
       - TIMESCALEDB_DATABASE=${TIMESCALEDB_DATABASE:-digitaltwin}
       - TIMESCALEDB_USER=${TIMESCALEDB_USER:-postgres}
-      - TIMESCALEDB_PASSWORD=${TIMESCALEDB_PASSWORD:-postgres}
+      - TIMESCALEDB_PASSWORD=${TIMESCALEDB_PASSWORD}
       - TIMESCALEDB_BATCH_SIZE=${TIMESCALEDB_BATCH_SIZE:-1000}
       - TIMESCALEDB_FLUSH_INTERVAL=${TIMESCALEDB_FLUSH_INTERVAL:-5.0}
       - USE_UNIFIED_DB_CLIENT=${USE_UNIFIED_DB_CLIENT:-true}
       - TIMESERIES_DB_TYPE=${TIMESERIES_DB_TYPE:-timescaledb}
     depends_on:
-      - timescaledb
-      - kafka
+      timescaledb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
     env_file:
       - .env
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.1-alpine
     container_name: redis
     ports:
       - "6379:6379"
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
+    command: >
+      sh -c 'if [ -n "$$REDIS_PASSWORD" ]; then
+        redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD";
+      else
+        redis-server --appendonly yes;
+      fi'
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli $${REDIS_PASSWORD:+-a $$REDIS_PASSWORD} ping | grep PONG"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -410,4 +469,3 @@ volumes:
   mqtt_log:
   redis_data:
   timescaledb_data:
-  # timescaledb_data_node:  # Uncomment for multi-node

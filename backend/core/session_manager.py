@@ -21,7 +21,13 @@ class SessionManager:
         """Create a hash of the token for secure storage."""
         return hashlib.sha256(token.encode()).hexdigest()
     
-    def create_session(self, user_id: int, token: str, expires_at: datetime) -> bool:
+    def create_session(
+        self,
+        user_id: int,
+        token: str,
+        expires_at: datetime,
+        token_type: str = "access",
+    ) -> bool:
         """
         Create a new session record.
         
@@ -29,6 +35,7 @@ class SessionManager:
             user_id: User's database ID
             token: JWT token
             expires_at: Token expiration datetime
+            token_type: 'access' or 'refresh'
             
         Returns:
             True if successful, False otherwise
@@ -40,16 +47,24 @@ class SessionManager:
             token_hash = self._hash_token(token)
             
             query = """
-                INSERT INTO user_sessions (user_id, token_hash, expires_at)
-                VALUES (%s, %s, %s)
+                INSERT INTO user_sessions (user_id, token_hash, token_type, expires_at)
+                VALUES (%s, %s, %s, %s)
             """
-            cursor.execute(query, (user_id, token_hash, expires_at))
+            try:
+                cursor.execute(query, (user_id, token_hash, token_type, expires_at))
+            except Exception:
+                # Backward-compatible schema without token_type column
+                query_legacy = """
+                    INSERT INTO user_sessions (user_id, token_hash, expires_at)
+                    VALUES (%s, %s, %s)
+                """
+                cursor.execute(query_legacy, (user_id, token_hash, expires_at))
             conn.commit()
             
             cursor.close()
             conn.close()
             
-            logger.info(f"Session created for user {user_id}")
+            logger.info(f"Session created for user {user_id} ({token_type})")
             return True
             
         except Exception as e:
