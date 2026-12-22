@@ -28,6 +28,10 @@ def test_real_uci_model_bundle_loads_and_predicts():
     expected = {
         "mae", "mse", "rmse", "r2", "mape_pct", "smape_pct",
         "median_absolute_error", "explained_variance", "max_absolute_error",
-        "mean_error_bias", "wape_pct",
+        "mean_error_bias", "wape_pct", "nrmse_range_pct", "nrmse_std_pct",
+        "nrmse_mean_pct", "rae_pct", "rrse_pct", "p90_absolute_error",
+        "p95_absolute_error", "residual_std", "pearson_correlation",
+        "accuracy_within_1pct", "accuracy_within_5pct", "accuracy_within_10pct",
+        "rmsle",
     }
     assert expected.issubset(metrics["TEY"])

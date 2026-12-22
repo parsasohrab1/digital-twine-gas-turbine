@@ -162,6 +162,12 @@ class EmissionsMonitor:
             predicted = np.asarray(y_pred[target], dtype=float)
             error = predicted - actual
             absolute_error = np.abs(error)
+            centered = actual - np.mean(actual)
+            centered_abs_sum = max(float(np.sum(np.abs(centered))), 1e-8)
+            centered_sq_sum = max(float(np.sum(centered ** 2)), 1e-8)
+            relative_floor = max(float(np.median(np.abs(actual))) * 0.01, 1e-8)
+            relative_error = absolute_error / np.maximum(np.abs(actual), relative_floor)
+            corr = float(np.corrcoef(actual, predicted)[0, 1]) if len(actual) > 1 and np.std(actual) > 0 and np.std(predicted) > 0 else 0.0
             metrics[target] = {
                 'mae': float(mean_absolute_error(actual, predicted)),
                 'mse': float(mean_squared_error(actual, predicted)),
@@ -174,6 +180,19 @@ class EmissionsMonitor:
                 'max_absolute_error': float(max_error(actual, predicted)),
                 'mean_error_bias': float(np.mean(error)),
                 'wape_pct': float(np.sum(absolute_error) / max(np.sum(np.abs(actual)), 1e-8) * 100.0),
+                'nrmse_range_pct': float(np.sqrt(np.mean(error ** 2)) / max(float(np.ptp(actual)), 1e-8) * 100.0),
+                'nrmse_std_pct': float(np.sqrt(np.mean(error ** 2)) / max(float(np.std(actual)), 1e-8) * 100.0),
+                'nrmse_mean_pct': float(np.sqrt(np.mean(error ** 2)) / max(abs(float(np.mean(actual))), 1e-8) * 100.0),
+                'rae_pct': float(np.sum(absolute_error) / centered_abs_sum * 100.0),
+                'rrse_pct': float(np.sqrt(np.sum(error ** 2) / centered_sq_sum) * 100.0),
+                'p90_absolute_error': float(np.percentile(absolute_error, 90)),
+                'p95_absolute_error': float(np.percentile(absolute_error, 95)),
+                'residual_std': float(np.std(error, ddof=1)) if len(error) > 1 else 0.0,
+                'pearson_correlation': corr,
+                'accuracy_within_1pct': float(np.mean(relative_error <= 0.01) * 100.0),
+                'accuracy_within_5pct': float(np.mean(relative_error <= 0.05) * 100.0),
+                'accuracy_within_10pct': float(np.mean(relative_error <= 0.10) * 100.0),
+                'rmsle': float(np.sqrt(np.mean((np.log1p(predicted) - np.log1p(actual)) ** 2))) if np.all(actual >= 0) and np.all(predicted >= 0) else None,
                 'mean_true': float(np.mean(actual)),
                 'std_true': float(np.std(actual, ddof=1)),
             }

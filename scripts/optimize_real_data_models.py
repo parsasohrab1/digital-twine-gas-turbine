@@ -71,22 +71,43 @@ def regression_metrics(y_true, y_pred) -> dict:
     y_true = np.asarray(y_true, dtype=float).reshape(-1)
     y_pred = np.asarray(y_pred, dtype=float).reshape(-1)
     error = y_pred - y_true
+    absolute_error = np.abs(error)
     denominator = np.maximum(np.abs(y_true), 1e-8)
     smape_den = np.maximum(np.abs(y_true) + np.abs(y_pred), 1e-8)
-    return {
+    centered = y_true - np.mean(y_true)
+    centered_abs_sum = max(float(np.sum(np.abs(centered))), 1e-8)
+    centered_sq_sum = max(float(np.sum(centered ** 2)), 1e-8)
+    scale = max(float(np.median(np.abs(y_true))) * 0.01, 1e-8)
+    relative_error = absolute_error / np.maximum(np.abs(y_true), scale)
+    corr = float(np.corrcoef(y_true, y_pred)[0, 1]) if len(y_true) > 1 and np.std(y_true) > 0 and np.std(y_pred) > 0 else 0.0
+    result = {
         "mae": float(mean_absolute_error(y_true, y_pred)),
         "mse": float(mean_squared_error(y_true, y_pred)),
         "rmse": float(np.sqrt(mean_squared_error(y_true, y_pred))),
         "r2": float(r2_score(y_true, y_pred)),
-        "mape_pct": float(np.mean(np.abs(error) / denominator) * 100.0),
-        "smape_pct": float(np.mean(2.0 * np.abs(error) / smape_den) * 100.0),
+        "mape_pct": float(np.mean(absolute_error / denominator) * 100.0),
+        "smape_pct": float(np.mean(2.0 * absolute_error / smape_den) * 100.0),
         "median_absolute_error": float(median_absolute_error(y_true, y_pred)),
         "explained_variance": float(explained_variance_score(y_true, y_pred)),
         "max_absolute_error": float(max_error(y_true, y_pred)),
         "mean_error_bias": float(np.mean(error)),
-        "wape_pct": float(np.sum(np.abs(error)) / max(np.sum(np.abs(y_true)), 1e-8) * 100.0),
+        "wape_pct": float(np.sum(absolute_error) / max(np.sum(np.abs(y_true)), 1e-8) * 100.0),
+        "nrmse_range_pct": float(np.sqrt(np.mean(error ** 2)) / max(float(np.ptp(y_true)), 1e-8) * 100.0),
+        "nrmse_std_pct": float(np.sqrt(np.mean(error ** 2)) / max(float(np.std(y_true)), 1e-8) * 100.0),
+        "nrmse_mean_pct": float(np.sqrt(np.mean(error ** 2)) / max(abs(float(np.mean(y_true))), 1e-8) * 100.0),
+        "rae_pct": float(np.sum(absolute_error) / centered_abs_sum * 100.0),
+        "rrse_pct": float(np.sqrt(np.sum(error ** 2) / centered_sq_sum) * 100.0),
+        "p90_absolute_error": float(np.percentile(absolute_error, 90)),
+        "p95_absolute_error": float(np.percentile(absolute_error, 95)),
+        "residual_std": float(np.std(error, ddof=1)) if len(error) > 1 else 0.0,
+        "pearson_correlation": corr,
+        "accuracy_within_1pct": float(np.mean(relative_error <= 0.01) * 100.0),
+        "accuracy_within_5pct": float(np.mean(relative_error <= 0.05) * 100.0),
+        "accuracy_within_10pct": float(np.mean(relative_error <= 0.10) * 100.0),
         "n_samples": int(len(y_true)),
     }
+    result["rmsle"] = float(np.sqrt(np.mean((np.log1p(y_pred) - np.log1p(y_true)) ** 2))) if np.all(y_true >= 0) and np.all(y_pred >= 0) else None
+    return result
 
 
 def build_candidates():
