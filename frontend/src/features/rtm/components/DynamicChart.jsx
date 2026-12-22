@@ -8,17 +8,6 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
  * Creates a custom dot renderer to highlight anomaly points on the line charts.
  * A dot is rendered if the data point's 'anomalyCauses' array includes the line's dataKey.
  * @param {string} dataKey - The key of the data line to check for anomalies.
- * @returns {function} A React component function for the dot.
- */
-const createAnomalyDotRenderer = (dataKey) => (props) => {
-    const { cx, cy, payload, index } = props;
-    // Check if the current data point is an anomaly for this specific data line
-    if (payload.anomalyCauses && payload.anomalyCauses.includes(dataKey)) {
-      return <circle key={`anomaly-dot-${index}`} cx={cx} cy={cy} r={6} fill="red" stroke="white" strokeWidth={2} />;
-    }
-    return null;
-  };
-
 /**
  * Dynamic Chart Component: A reusable Recharts LineChart wrapped in MUI components.
  * @param {object} props

@@ -24,7 +24,15 @@ class TestRTORoutes:
         
         mock_influxdb["query_api"].query.return_value = [mock_table]
         
-        response = client.get("/api/rto/efficiency_history", headers=headers)
+        # The route binds InfluxDBClient at import time, so the patch must
+        # target the route module's namespace (not influxdb_client directly).
+        with patch("backend.api.routes.rto_routes.InfluxDBClient") as mock_client:
+            mock_instance = MagicMock()
+            mock_instance.__enter__.return_value = mock_instance
+            mock_instance.query_api.return_value.query.return_value = [mock_table]
+            mock_client.return_value = mock_instance
+
+            response = client.get("/api/rto/efficiency_history", headers=headers)
         
         assert response.status_code == 200
         data = json.loads(response.data)
@@ -40,7 +48,7 @@ class TestRTORoutes:
         """Test handling InfluxDB errors."""
         headers = auth_headers()
         
-        with patch("influxdb_client.InfluxDBClient") as mock_client:
+        with patch("backend.api.routes.rto_routes.InfluxDBClient") as mock_client:
             mock_instance = MagicMock()
             mock_instance.__enter__.return_value = mock_instance
             mock_instance.query_api.side_effect = Exception("Connection error")

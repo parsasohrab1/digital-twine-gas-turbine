@@ -52,7 +52,7 @@ class TestKafkaInfluxDBAPI:
         # Verify integration point (would be tested in actual integration test)
         assert write_api is not None
 
-    def test_influxdb_to_api_flow(self, client, mock_influxdb, sample_sensor_message):
+    def test_influxdb_to_api_flow(self, client, auth_headers, mock_influxdb, sample_sensor_message):
         """Test data retrieval from InfluxDB via API."""
         # Mock InfluxDB query response
         mock_record = MagicMock()
@@ -65,14 +65,21 @@ class TestKafkaInfluxDBAPI:
         
         mock_influxdb["query_api"].query.return_value = [mock_table]
         
-        # Call API endpoint
-        response = client.get("/api/data/get_live_data")
+        # Patch the binding the route module actually uses
+        with patch("backend.api.routes.data_routes.InfluxDBClient") as mock_client:
+            mock_instance = MagicMock()
+            mock_instance.__enter__.return_value = mock_instance
+            mock_instance.query_api.return_value.query.return_value = [mock_table]
+            mock_client.return_value = mock_instance
+
+            # Call API endpoint
+            response = client.get("/api/data/get_live_data", headers=auth_headers())
         
         assert response.status_code == 200
         data = json.loads(response.data)
         assert isinstance(data, list)
 
-    def test_end_to_end_data_flow(self, sample_sensor_message, mock_kafka, mock_influxdb, client):
+    def test_end_to_end_data_flow(self, sample_sensor_message, mock_kafka, mock_influxdb, client, auth_headers):
         """Test complete data flow from Kafka through InfluxDB to API."""
         # Step 1: Kafka producer sends data
         producer = mock_kafka["producer"]
@@ -92,7 +99,14 @@ class TestKafkaInfluxDBAPI:
         mock_table.records = [mock_record]
         mock_influxdb["query_api"].query.return_value = [mock_table]
         
-        response = client.get("/api/data/get_live_data")
+        # Patch the binding the route module actually uses
+        with patch("backend.api.routes.data_routes.InfluxDBClient") as mock_client:
+            mock_instance = MagicMock()
+            mock_instance.__enter__.return_value = mock_instance
+            mock_instance.query_api.return_value.query.return_value = [mock_table]
+            mock_client.return_value = mock_instance
+
+            response = client.get("/api/data/get_live_data", headers=auth_headers())
         
         assert response.status_code == 200
         data = json.loads(response.data)

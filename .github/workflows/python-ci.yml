@@ -14,7 +14,18 @@ jobs:
     env:
       TESTING: true
       JWT_SECRET_KEY: test-secret-key-for-ci
-    
+      DB_HOST: localhost
+      DB_PORT: 3306
+      DB_USER: test_user
+      DB_PASSWORD: test_password
+      DB_DATABASE: test_db
+      KAFKA_BROKER_URL: localhost:9092
+      INFLUXDB_URL: http://localhost:8086
+      INFLUXDB_TOKEN: test-token
+      INFLUXDB_ORG: test-org
+      INFLUXDB_BUCKET: test-bucket
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -31,16 +42,16 @@ jobs:
         pip install flake8
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
         if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt; fi
-        
-    - name: Lint with flake8
-      continue-on-error: true
+        if [ -f requirements-training.txt ]; then pip install -r requirements-training.txt --extra-index-url https://download.pytorch.org/whl/cpu; fi
+
+    - name: Lint with flake8 (real gate, no error masking)
       run: |
-        # Install flake8 if not already installed
-        pip install flake8 || true
         # Stop the build if there are Python syntax errors or undefined names
-        flake8 backend/ --count --select=E9,F63,F7,F82 --show-source --statistics || true
-        # Exit-zero treats all errors as warnings
-        flake8 backend/ --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics || true
+        flake8 backend/ scripts/ --count --select=E9,F63,F7,F82 --show-source --statistics
+
+    - name: Run pytest (real regression gate)
+      run: |
+        pytest tests/ --maxfail=10 --tb=short --cov=backend --cov-report=term --cov-fail-under=85
         
     - name: Verify Python files
       run: |

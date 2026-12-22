@@ -1,0 +1,545 @@
+{
+  "meta": {
+    "created": "2026-12-02T10:44:33",
+    "seed": 42,
+    "train_seeds": [
+      42,
+      43,
+      44
+    ],
+    "eval_seeds": [
+      42,
+      43,
+      44
+    ],
+    "dataset_rows_sampled": 30000,
+    "train_rows": 24000,
+    "test_rows": 6000,
+    "eval_rows": 600,
+    "n_epochs": 20,
+    "timesteps_per_epoch": 1024,
+    "hidden_dims": [
+      64,
+      64
+    ],
+    "constraints": {
+      "LOAD_FACTOR_MIN": 0.2,
+      "LOAD_FACTOR_MAX": 0.95,
+      "MAX_VIBRATION_LIMIT": 1.5,
+      "MAX_POWER_CONSUMPTION": 8000,
+      "MIN_EFFICIENCY": 0.75
+    },
+    "compute_budget_note": "identical rows/epochs/timesteps/architecture/hyperparameters for both configs"
+  },
+  "baseline_old_config": {
+    "label": "baseline_old_config",
+    "reward_weights": {
+      "efficiency": 10.0,
+      "power": -0.005,
+      "vibration": -0.2
+    },
+    "oracle_load_factor": 0.2,
+    "runs": [
+      {
+        "train_seed": 42,
+        "epoch_eval_rewards": [
+          267.2984,
+          268.4938,
+          268.8404,
+          268.758,
+          268.6014,
+          269.3502,
+          269.9866,
+          270.5187,
+          270.8463,
+          271.0038,
+          271.0646,
+          271.093,
+          271.1532,
+          271.2856,
+          271.7989,
+          272.0873,
+          272.9506,
+          273.6289,
+          274.4255,
+          275.2711
+        ],
+        "final_eval": [
+          {
+            "reward": 275.2710944120236,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 275.2710944120236,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 275.2710944120236,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 275.2711,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.6367,
+        "proposed_lf_min": 0.62,
+        "proposed_lf_max": 0.6567,
+        "mae_vs_oracle_lf": 0.43667,
+        "rmse_vs_oracle_lf": 0.43676,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 113.4,
+        "eval_runtime_sec": 5.8
+      },
+      {
+        "train_seed": 43,
+        "epoch_eval_rewards": [
+          75.1171,
+          72.9435,
+          70.4209,
+          67.947,
+          65.3852,
+          62.5165,
+          60.3873,
+          58.3054,
+          55.9367,
+          54.9401,
+          54.2981,
+          53.5066,
+          52.6062,
+          51.5261,
+          50.841,
+          50.6075,
+          49.6798,
+          48.8983,
+          48.8067,
+          48.1065
+        ],
+        "final_eval": [
+          {
+            "reward": 48.10646082443366,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 48.10646082443366,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 48.10646082443366,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 48.1065,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.5604,
+        "proposed_lf_min": 0.5439,
+        "proposed_lf_max": 0.5784,
+        "mae_vs_oracle_lf": 0.36042,
+        "rmse_vs_oracle_lf": 0.36053,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 110.5,
+        "eval_runtime_sec": 5.2
+      },
+      {
+        "train_seed": 44,
+        "epoch_eval_rewards": [
+          137.01,
+          134.4869,
+          133.2189,
+          131.7234,
+          130.2051,
+          130.1518,
+          130.9678,
+          130.6081,
+          131.1331,
+          132.0689,
+          132.564,
+          132.4016,
+          133.0638,
+          134.0145,
+          134.429,
+          134.4979,
+          134.5706,
+          134.6948,
+          135.1505,
+          135.3719
+        ],
+        "final_eval": [
+          {
+            "reward": 135.3719194070875,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 135.3719194070875,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 135.3719194070875,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 135.3719,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.589,
+        "proposed_lf_min": 0.579,
+        "proposed_lf_max": 0.6021,
+        "mae_vs_oracle_lf": 0.38905,
+        "rmse_vs_oracle_lf": 0.38908,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 115.3,
+        "eval_runtime_sec": 5.4
+      }
+    ]
+  },
+  "optimized_new_config": {
+    "label": "optimized_new_config",
+    "reward_weights": {
+      "efficiency": 1.0,
+      "power": 1.0,
+      "vibration": 0.5
+    },
+    "oracle_load_factor": 0.2,
+    "runs": [
+      {
+        "train_seed": 42,
+        "epoch_eval_rewards": [
+          267.2984,
+          268.491,
+          268.8126,
+          268.6975,
+          268.5131,
+          269.2154,
+          269.8084,
+          270.3016,
+          270.5946,
+          270.7135,
+          270.7366,
+          270.7308,
+          270.7595,
+          270.8638,
+          271.3436,
+          271.5923,
+          272.397,
+          273.0135,
+          273.7549,
+          274.5492
+        ],
+        "final_eval": [
+          {
+            "reward": 274.54919803663864,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 274.54919803663864,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 274.54919803663864,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 274.5492,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.6364,
+        "proposed_lf_min": 0.6198,
+        "proposed_lf_max": 0.6563,
+        "mae_vs_oracle_lf": 0.43643,
+        "rmse_vs_oracle_lf": 0.43652,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 120.7,
+        "eval_runtime_sec": 5.6
+      },
+      {
+        "train_seed": 43,
+        "epoch_eval_rewards": [
+          75.1171,
+          72.8351,
+          70.1503,
+          67.5772,
+          64.9294,
+          62.0512,
+          59.9001,
+          57.8109,
+          55.6679,
+          55.564,
+          55.7927,
+          55.7689,
+          55.5833,
+          55.0695,
+          54.9066,
+          55.1868,
+          55.1203,
+          55.1164,
+          55.8554,
+          55.9873
+        ],
+        "final_eval": [
+          {
+            "reward": 55.98728311116694,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 55.98728311116694,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 55.98728311116694,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 55.9873,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.563,
+        "proposed_lf_min": 0.5469,
+        "proposed_lf_max": 0.5808,
+        "mae_vs_oracle_lf": 0.36301,
+        "rmse_vs_oracle_lf": 0.36313,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 108.6,
+        "eval_runtime_sec": 5.2
+      },
+      {
+        "train_seed": 44,
+        "epoch_eval_rewards": [
+          142.6994,
+          145.2316,
+          146.9061,
+          148.6389,
+          150.2617,
+          150.559,
+          149.9955,
+          150.4929,
+          150.3916,
+          149.9769,
+          149.9222,
+          150.7761,
+          151.112,
+          150.9652,
+          151.5921,
+          152.4633,
+          153.2485,
+          153.906,
+          154.3243,
+          154.8811
+        ],
+        "final_eval": [
+          {
+            "reward": 154.88112206810817,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 154.88112206810817,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          },
+          {
+            "reward": 154.88112206810817,
+            "steps": 599,
+            "vibration_violations": 0,
+            "power_violations": 0,
+            "efficiency_violations": 0,
+            "e_stops": 0
+          }
+        ],
+        "mean_eval_reward": 154.8811,
+        "reward_std_across_eval_seeds": 0.0,
+        "total_constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_mean": 0.5959,
+        "proposed_lf_min": 0.5842,
+        "proposed_lf_max": 0.6096,
+        "mae_vs_oracle_lf": 0.39594,
+        "rmse_vs_oracle_lf": 0.39598,
+        "oracle_load_factor": 0.2,
+        "train_runtime_sec": 121.9,
+        "eval_runtime_sec": 6.1
+      }
+    ]
+  },
+  "shipped_artifact_raw_semantics": {
+    "label": "shipped artifact (artifacts/best_ppo_actor.onnx), raw output used as load factor",
+    "final_eval": [
+      {
+        "reward": -100.0,
+        "steps": 0,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 1
+      },
+      {
+        "reward": -100.0,
+        "steps": 0,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 1
+      },
+      {
+        "reward": -100.0,
+        "steps": 0,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 1
+      }
+    ],
+    "mean_eval_reward": -100.0,
+    "total_constraint_violations": 0,
+    "e_stops": 3,
+    "mae_vs_oracle_lf": 0.2468,
+    "rmse_vs_oracle_lf": 0.24786,
+    "proposed_lf_min": -0.1013,
+    "proposed_lf_max": -0.002
+  },
+  "shipped_artifact_scaled_semantics": {
+    "label": "shipped artifact (artifacts/best_ppo_actor.onnx), scaled output used as load factor",
+    "final_eval": [
+      {
+        "reward": 224.88981283157338,
+        "steps": 599,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 0
+      },
+      {
+        "reward": 224.88981283157338,
+        "steps": 599,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 0
+      },
+      {
+        "reward": 224.88981283157338,
+        "steps": 599,
+        "vibration_violations": 0,
+        "power_violations": 0,
+        "efficiency_violations": 0,
+        "e_stops": 0
+      }
+    ],
+    "mean_eval_reward": 224.8898,
+    "total_constraint_violations": 0,
+    "e_stops": 0,
+    "mae_vs_oracle_lf": 0.35745,
+    "rmse_vs_oracle_lf": 0.35755,
+    "proposed_lf_min": 0.537,
+    "proposed_lf_max": 0.5742
+  },
+  "summary": {
+    "baseline_old_config": {
+      "mean_eval_reward": 152.9165,
+      "std_eval_reward_across_train_seeds": 93.5657,
+      "mean_constraint_violations": 0.0,
+      "mean_mae_vs_oracle": 0.39538,
+      "total_train_runtime_sec": 339.2
+    },
+    "optimized_new_config": {
+      "mean_eval_reward": 161.8059,
+      "std_eval_reward_across_train_seeds": 89.3618,
+      "mean_constraint_violations": 0.0,
+      "mean_mae_vs_oracle": 0.39846,
+      "total_train_runtime_sec": 351.2
+    },
+    "shipped_artifact_raw_semantics": {
+      "mean_eval_reward": -100.0,
+      "total_constraint_violations": 0,
+      "mae_vs_oracle_lf": 0.2468
+    },
+    "shipped_artifact_scaled_semantics": {
+      "mean_eval_reward": 224.8898,
+      "total_constraint_violations": 0,
+      "mae_vs_oracle_lf": 0.35745
+    }
+  },
+  "decision": {
+    "superseded_by": "scripts/results/rto_comparison_analysis.json (management-review re-analysis)",
+    "original_automatic_decision": "adopt_new_model: true (reward-only rule; production artifact was NOT modified - see incident note)",
+    "corrected_decision": "keep_previous_model",
+    "reasons": [
+      "optimized MAE vs oracle is WORSE (0.39846 vs 0.39538)",
+      "reward delta (+8.89) is far smaller than the between-seed std (89.36) - not outside noise",
+      "seed-wise reward wins only 2/3",
+      "constraint violations equal (0) for both configs"
+    ],
+    "incident_note": "an interim training run briefly overwrote artifacts/best_ppo_actor.onnx and best_ppo_model.pkl before the management review; both were restored from checksum-verified backups and the md5 hashes now match the backups. Candidate training now writes to artifacts/candidates/ only.",
+    "current_artifact_state": "restored production artifact in place, md5 a6d3886fb1fcf7218eb516d240e20c34"
+  }
+}

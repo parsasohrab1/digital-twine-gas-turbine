@@ -1,6 +1,24 @@
+import os
 import pymysql
 from typing import Dict, Optional
 import logging
+
+
+def get_db_connection():
+    """
+    Create a new MySQL connection from environment configuration.
+
+    Used by session manager and auth routes. Returns a pymysql connection
+    with DictCursor so callers can iterate rows as dictionaries.
+    """
+    return pymysql.connect(
+        host=os.getenv("DB_HOST", "localhost"),
+        port=int(os.getenv("DB_PORT", 3306)),
+        user=os.getenv("DB_USER", "root"),
+        password=os.getenv("DB_PASSWORD", ""),
+        database=os.getenv("DB_DATABASE", "compressor_db"),
+        cursorclass=pymysql.cursors.DictCursor,
+    )
 
 
 class CompressorDatabase:

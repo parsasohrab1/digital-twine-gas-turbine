@@ -41,20 +41,37 @@ class PPOAgent:
         self.eps_clip = eps_clip
 
     def select_action(
-        self, state: torch.Tensor
+        self, state: torch.Tensor, deterministic: bool = False
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Selects an action based on the current policy and state."""
+        """Selects an action based on the current policy and state.
+
+        Returns a normalized action u in [0, 1]. The environment maps u to the
+        physical load factor range [LOAD_FACTOR_MIN, LOAD_FACTOR_MAX].
+
+        Args:
+            state: Current observation tensor.
+            deterministic: If True, use the policy mean (evaluation). If False,
+                sample from the Gaussian policy (exploration).
+        """
         with torch.no_grad():
             state = state.unsqueeze(0).to(self.device)
             mean = self.actor(state)
             mean = (mean + 1) / 2  # Scale from [-1, 1] to [0, 1]
 
-            # A fixed standard deviation for exploration
-            std = torch.full_like(mean, 0.1)
-            dist = Normal(mean, std)
-
-            action = dist.sample().clamp(0.0, 1.0)
-            log_prob = dist.log_prob(action).sum(dim=-1)
+            if deterministic:
+                action = mean.clamp(0.0, 1.0)
+                # Log-prob under the deterministic action is not meaningful for
+                # updates; evaluation ignores it. Report the sampled-distribution
+                # log-prob at the mean for API compatibility.
+                std = torch.full_like(mean, 0.1)
+                dist = Normal(mean, std)
+                log_prob = dist.log_prob(action).sum(dim=-1)
+            else:
+                # A fixed standard deviation for exploration
+                std = torch.full_like(mean, 0.1)
+                dist = Normal(mean, std)
+                action = dist.sample().clamp(0.0, 1.0)
+                log_prob = dist.log_prob(action).sum(dim=-1)
             value = self.critic(state)
 
         return action.squeeze(0), log_prob.squeeze(0), value.squeeze(0)
@@ -65,23 +82,63 @@ class PPOAgent:
         values: List[torch.Tensor],
         dones: List[torch.Tensor],
         lam: float = 0.95,
+        truncations: Optional[List[torch.Tensor]] = None,
+        boundary_next_values: Optional[List[torch.Tensor]] = None,
+        final_value: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Computes Generalized Advantage Estimation (GAE) and returns."""
+        """Computes Generalized Advantage Estimation (GAE) and returns.
+
+        Follows real Gymnasium semantics where ``terminated`` and ``truncated``
+        mean different things:
+
+        - ``dones[t]`` (terminated): the episode ended in a terminal state. The
+          bootstrap term is cut (no value beyond the terminal state) and the
+          advantage recursion stops.
+        - ``truncations[t]`` (truncated): the episode hit a time limit. The
+          recursion stops (returns must not flow into the next episode) but the
+          last delta still bootstraps from the value of the actual next
+          observation, supplied by the caller in ``boundary_next_values[t]``.
+        - If the rollout ends mid-episode (no boundary at the last step), the
+          tail is bootstrapped with ``final_value`` (value of the observation
+          the collector stopped on).
+        """
+        num_steps = len(rewards)
+        if truncations is None:
+            truncations = [
+                torch.tensor(0.0, device=self.device) for _ in range(num_steps)
+            ]
+        if boundary_next_values is None:
+            boundary_next_values = [torch.tensor(0.0, device=self.device)] * num_steps
+        if final_value is None:
+            # Legacy callers only terminate on episode end; bootstrapping with
+            # the last collected value is the previous behaviour.
+            final_value = values[-1].detach()
+
         returns = []
         gae = 0
-        # Append the last value to bootstrap
-        values_bootstrapped = values + [values[-1].detach()]
+        for step in reversed(range(num_steps)):
+            boundary = (
+                dones[step].to(self.device) + truncations[step].to(self.device)
+            ) > 0
+            if bool(boundary):
+                # Value of the actual next observation at an episode boundary.
+                v_next = boundary_next_values[step].to(self.device).detach()
+            elif step == num_steps - 1:
+                v_next = final_value.to(self.device).detach()
+            else:
+                v_next = values[step + 1].detach()
 
-        for step in reversed(range(len(rewards))):
+            # Bootstrap is cut only on true termination (not on truncation).
             delta = (
-                rewards[step]
-                + self.gamma * values_bootstrapped[step + 1] * (1 - dones[step])
-                - values_bootstrapped[step]
+                rewards[step].to(self.device)
+                + self.gamma * v_next * (1 - dones[step].to(self.device))
+                - values[step].detach().to(self.device)
             )
-            gae = delta + self.gamma * lam * (1 - dones[step]) * gae
-            returns.insert(0, gae + values_bootstrapped[step])
+            # Advantage recursion stops at any episode boundary.
+            gae = delta + self.gamma * lam * (1 - boundary.float()) * gae
+            returns.insert(0, gae + values[step].detach().to(self.device))
 
-        advantages = [ret - val for ret, val in zip(returns, values)]
+        advantages = [ret - val.detach().to(self.device) for ret, val in zip(returns, values)]
 
         return torch.stack(returns).to(self.device), torch.stack(advantages).to(
             self.device

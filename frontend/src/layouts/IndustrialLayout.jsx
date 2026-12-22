@@ -74,7 +74,6 @@ const IndustrialLayout = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState({});
   
   const user = useSelector((state) => state.auth.user);
 

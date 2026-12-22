@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+import torch
 import gymnasium as gym
 from gymnasium import spaces
 from sklearn.linear_model import LinearRegression
@@ -10,6 +11,7 @@ from typing import Dict, Optional
 
 # NEW Import for safety constraints
 from backend.core.config import RTO_CONSTRAINTS
+from backend.ml.rto_model import normalized_to_load_factor
 
 
 class CompressorEnv(gym.Env):
@@ -66,10 +68,13 @@ class CompressorEnv(gym.Env):
         # NEW: Load Safety Constraints
         self.safety_constraints = RTO_CONSTRAINTS
 
-        # CHANGED: Action space is now defined by safety constraints
+        # CHANGED: Action space is the NORMALIZED action space [0, 1]; the
+        # environment maps it onto the physical load factor envelope defined
+        # by the safety constraints (0.20-0.95). This keeps the PPO agent, the
+        # environment and the exported ONNX policy on one scale contract.
         self.action_space = spaces.Box(
-            low=self.safety_constraints["LOAD_FACTOR_MIN"],
-            high=self.safety_constraints["LOAD_FACTOR_MAX"],
+            low=0.0,
+            high=1.0,
             shape=(1,),
             dtype=np.float32,
         )
@@ -126,11 +131,27 @@ class CompressorEnv(gym.Env):
     # CHANGED: step method to include safety constraints, penalty, and termination logic
     def step(self, action: np.ndarray):
         # 1. Enforce Action Constraint (Action Clipping)
-        load_factor = np.clip(
-            action,
-            self.safety_constraints["LOAD_FACTOR_MIN"],
-            self.safety_constraints["LOAD_FACTOR_MAX"],
-        )[0]
+        # Action scale contract (single source of truth in rto_model.py):
+        # the environment accepts the NORMALIZED action u in [0, 1] spoken by
+        # the PPO agent and maps it onto the physical load factor envelope
+        # [LOAD_FACTOR_MIN, LOAD_FACTOR_MAX] = [0.20, 0.95]. Values outside
+        # [0, 1] or non-finite values are rejected (fail-closed).
+        action_arr = np.asarray(action, dtype=np.float64).flatten()
+        if action_arr.size != 1:
+            raise ValueError(f"CompressorEnv expects a single action, got shape {action_arr.shape}")
+        raw_action = float(action_arr[0])
+        if not np.isfinite(raw_action):
+            raise ValueError("Action must be a finite number")
+        if not 0.0 <= raw_action <= 1.0:
+            raise ValueError(
+                f"Normalized action {raw_action:.3f} outside [0, 1]; "
+                "the environment maps u onto the load factor envelope "
+                f"[{self.safety_constraints['LOAD_FACTOR_MIN']}, "
+                f"{self.safety_constraints['LOAD_FACTOR_MAX']}]"
+            )
+        load_factor = normalized_to_load_factor(
+            torch.tensor([raw_action], dtype=torch.float32)
+        ).item()
 
         load_factor_df = pd.DataFrame([[load_factor]], columns=["Load_Factor"])
 
@@ -181,11 +202,16 @@ class CompressorEnv(gym.Env):
         # 'truncated' indicates episode ends due to reaching the end of the data
         truncated = self.current_step >= len(self.df) - 1
 
-        next_state = (
-            self._get_state(self.current_step)
-            if not terminated and not truncated
-            else np.zeros(self.observation_space.shape, dtype=np.float32)
-        )
+        if terminated:
+            # A safety E-Stop has no meaningful successor state.
+            next_state = np.zeros(self.observation_space.shape, dtype=np.float32)
+        elif self.current_step <= len(self.df) - 1:
+            # At the truncation boundary the last row is still a valid
+            # observation; return it so callers can bootstrap correctly.
+            next_state = self._get_state(self.current_step)
+        else:
+            # Defensive: stepped past the end of the dataset without reset.
+            next_state = np.zeros(self.observation_space.shape, dtype=np.float32)
 
         # Add the load factor to info for logging/debugging
         info = {

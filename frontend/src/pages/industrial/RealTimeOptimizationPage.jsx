@@ -68,7 +68,7 @@ import {
 } from 'recharts';
 
 const RealTimeOptimizationPage = () => {
-  const [settings, setSettings] = useState({
+  const [settings] = useState({
     standardFunctions: 'Rosenbrock',
     algorithms: 'BFGS',
     optimizationMethod: 'Quasi-newton',
@@ -303,10 +303,6 @@ const RealTimeOptimizationPage = () => {
 
     return () => clearInterval(aiInterval);
   }, [aiEnabled]);
-
-  const handleSettingChange = (field, value) => {
-    setSettings((prev) => ({ ...prev, [field]: value }));
-  };
 
   const handleRun = () => {
     console.log('Running optimization with settings:', settings);

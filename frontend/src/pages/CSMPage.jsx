@@ -30,7 +30,7 @@ const CSMPage = () => {
     responseTime: 45,
   });
 
-  const [services, setServices] = useState([
+  const [services] = useState([
     { id: 1, name: 'Data Acquisition Service', status: 'Running', uptime: '15d 8h 32m', cpu: 12, memory: 256, port: 8001 },
     { id: 2, name: 'Real-Time Processing', status: 'Running', uptime: '15d 8h 30m', cpu: 28, memory: 512, port: 8002 },
     { id: 3, name: 'Database Connector', status: 'Running', uptime: '15d 8h 32m', cpu: 8, memory: 128, port: 8003 },
@@ -43,7 +43,7 @@ const CSMPage = () => {
     { id: 10, name: 'Cache Manager', status: 'Running', uptime: '15d 8h 30m', cpu: 8, memory: 512, port: 8010 },
   ]);
 
-  const [databases, setDatabases] = useState([
+  const [databases] = useState([
     { name: 'InfluxDB Time-Series', status: 'Connected', health: 98, records: 2543210, size: '45.2 GB', queries: 1250, avgLatency: 8 },
     { name: 'PostgreSQL Main', status: 'Connected', health: 95, records: 852000, size: '12.8 GB', queries: 850, avgLatency: 12 },
     { name: 'MongoDB Documents', status: 'Connected', health: 92, records: 450000, size: '8.5 GB', queries: 420, avgLatency: 15 },
@@ -63,7 +63,7 @@ const CSMPage = () => {
   );
 
   // System events log
-  const [events, setEvents] = useState([
+  const [events] = useState([
     { id: 1, timestamp: new Date(Date.now() - 5 * 60000).toLocaleTimeString(), type: 'Info', message: 'System health check completed successfully', source: 'Health Monitor' },
     { id: 2, timestamp: new Date(Date.now() - 15 * 60000).toLocaleTimeString(), type: 'Warning', message: 'Backup Service experiencing high latency', source: 'Backup Service' },
     { id: 3, timestamp: new Date(Date.now() - 22 * 60000).toLocaleTimeString(), type: 'Info', message: 'Database backup completed', source: 'Backup Service' },

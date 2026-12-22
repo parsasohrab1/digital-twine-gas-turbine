@@ -30,7 +30,6 @@ const GraphAnalysisPage = () => {
     // Generate comprehensive sensor data
     const generateSensorData = () => {
       const data = [];
-      const now = Date.now();
       
       for (let i = 0; i <= 100; i++) {
         const time = i / 10; // 0 to 10 seconds

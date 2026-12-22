@@ -8,7 +8,7 @@ import { Warning, Error as ErrorIcon, Info, CheckCircle, Cancel, TrendingUp } fr
 
 import PageHeader from '../components/common/PageHeader';
 import AnomalyAlerts from '../features/rtm/components/AnomalyAlerts';
-import { addAlert, markAsAnomaly } from '../features/rtm/rtmSlice';
+import { addAlert } from '../features/rtm/rtmSlice';
 
 // Final version with improved wrapping and vertical alignment
 const CustomYAxisTick = (props) => {

@@ -24,7 +24,7 @@ class TestAuthRoutes:
             
             response = client.post(
                 "/api/auth/login",
-                json={"username": "testuser", "password": "password123"},
+                json={"username": "testuser", "password": "Password123!"},
                 content_type="application/json",
             )
             
@@ -75,7 +75,7 @@ class TestAuthRoutes:
                 json={
                     "username": "newuser",
                     "email": "newuser@example.com",
-                    "password": "password123",
+                    "password": "Password123!",
                     "role": "viewer",
                 },
                 headers=headers,
@@ -95,7 +95,7 @@ class TestAuthRoutes:
             json={
                 "username": "newuser",
                 "email": "newuser@example.com",
-                "password": "password123",
+                "password": "Password123!",
             },
             headers=headers,
             content_type="application/json",
@@ -115,7 +115,7 @@ class TestAuthRoutes:
                 json={
                     "username": "newuser",
                     "email": "newuser@example.com",
-                    "password": "password123",
+                    "password": "Password123!",
                     "role": "invalid_role",
                 },
                 headers=headers,

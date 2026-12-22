@@ -32,16 +32,15 @@ class TestControlRoutes:
             mock_client.get_system_status = AsyncMock(return_value="running")
             mock_get_client.return_value = mock_client
             
-            with patch("asyncio.new_event_loop") as mock_loop_class:
-                loop = asyncio.get_event_loop()
-                mock_loop_class.return_value = loop
+            # Let the route create its own fresh event loop. Patching
+            # asyncio.new_event_loop with the shared loop used to leave the
+            # shared loop CLOSED after this test, breaking later async tests.
+            response = client.get("/api/control/status", headers=headers)
                 
-                response = client.get("/api/control/status", headers=headers)
-                
-                assert response.status_code == 200
-                data = json.loads(response.data)
-                assert data["connected"] is True
-                assert "control_parameters" in data
+            assert response.status_code == 200
+            data = json.loads(response.data)
+            assert data["connected"] is True
+            assert "control_parameters" in data
 
     def test_get_control_status_unauthorized(self, client):
         """Test getting control status without authentication."""
@@ -62,26 +61,22 @@ class TestControlRoutes:
             })
             mock_get_exec.return_value = mock_executor
             
-            with patch("asyncio.new_event_loop") as mock_loop_class:
-                loop = asyncio.get_event_loop()
-                mock_loop_class.return_value = loop
-                
-                response = client.post(
-                    "/api/control/settings",
-                    json={
-                        "parameter": "load_factor",
-                        "current_value": 0.75,
-                        "proposed_value": 0.85,
-                        "reason": "Optimization",
-                    },
-                    headers=headers,
-                    content_type="application/json",
-                )
-                
-                assert response.status_code == 201
-                data = json.loads(response.data)
-                assert data["status"] == "pending_approval"
-                assert "action_id" in data
+            response = client.post(
+                "/api/control/settings",
+                json={
+                    "parameter": "load_factor",
+                    "current_value": 0.75,
+                    "proposed_value": 0.85,
+                    "reason": "Optimization",
+                },
+                headers=headers,
+                content_type="application/json",
+            )
+            
+            assert response.status_code == 201
+            data = json.loads(response.data)
+            assert data["status"] == "pending_approval"
+            assert "action_id" in data
 
     def test_propose_control_change_missing_fields(self, client, auth_headers):
         """Test proposing control change with missing fields."""
@@ -140,16 +135,12 @@ class TestControlRoutes:
             mock_executor.approve_control_action = AsyncMock(return_value=True)
             mock_get_exec.return_value = mock_executor
             
-            with patch("asyncio.new_event_loop") as mock_loop_class:
-                loop = asyncio.get_event_loop()
-                mock_loop_class.return_value = loop
-                
-                response = client.post(
-                    "/api/control/actions/test-action-123/approve",
-                    headers=headers,
-                )
-                
-                assert response.status_code == 200
+            response = client.post(
+                "/api/control/actions/test-action-123/approve",
+                headers=headers,
+            )
+            
+            assert response.status_code == 200
 
     def test_approve_action_non_engineer(self, client, auth_headers):
         """Test approving action as non-engineer."""
@@ -179,16 +170,12 @@ class TestControlRoutes:
             mock_client.connected = True
             mock_get_client.return_value = mock_client
             
-            with patch("asyncio.new_event_loop") as mock_loop_class:
-                loop = asyncio.get_event_loop()
-                mock_loop_class.return_value = loop
-                
-                response = client.post(
-                    "/api/control/actions/test-action-123/execute",
-                    headers=headers,
-                )
-                
-                assert response.status_code == 200
+            response = client.post(
+                "/api/control/actions/test-action-123/execute",
+                headers=headers,
+            )
+            
+            assert response.status_code == 200
 
     def test_get_execution_history(self, client, auth_headers):
         """Test getting execution history."""

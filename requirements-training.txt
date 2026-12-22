@@ -1,0 +1,17 @@
+# Training dependencies (reproducible build for scripts/train_*.py)
+# These are heavy ML packages required ONLY for model training and the test
+# suite; the runtime image installs requirements.txt alone.
+#
+# Versions are the exact ones verified together in the Phase 2 validation run.
+#
+# torch must come from the CPU wheel index to keep the build reproducible:
+#   pip install -r requirements-training.txt --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu ; python_version >= "3.10"
+gymnasium==1.4.0
+onnxscript==0.7.2
+skl2onnx==1.20.0
+tensorflow-cpu==2.19.0
+tf2onnx==1.17.0
+# keras must stay numpy<2-compatible (3.16 breaks Sequential with numpy 1.26)
+keras==3.12.0
+treeinterpreter==0.2.3

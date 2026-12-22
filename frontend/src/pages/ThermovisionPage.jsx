@@ -22,7 +22,6 @@ const ThermovisionPage = () => {
   const [selectedCamera, setSelectedCamera] = useState('Camera 1');
   const [temperatureRange, setTemperatureRange] = useState([0, 800]);
   const [colorPalette, setColorPalette] = useState('ironbow');
-  const [viewMode, setViewMode] = useState('thermal');
 
   const [cameras, setCameras] = useState([
     { id: 1, name: 'Camera 1', location: 'Compressor Inlet', status: 'Active', maxTemp: 785, minTemp: 25, avgTemp: 420, resolution: '640x480', fps: 30 },
@@ -35,7 +34,7 @@ const ThermovisionPage = () => {
     { id: 8, name: 'Camera 8', location: 'Lubrication System', status: 'Warning', maxTemp: 115, minTemp: 55, avgTemp: 88, resolution: '640x480', fps: 15 },
   ]);
 
-  const [hotspots, setHotspots] = useState([
+  const [hotspots] = useState([
     { id: 1, location: 'Turbine Blade #3', temperature: 1150, threshold: 1100, severity: 'Critical', timestamp: new Date(Date.now() - 2 * 60000).toLocaleString() },
     { id: 2, location: 'Combustion Zone B', temperature: 1320, threshold: 1300, severity: 'Warning', timestamp: new Date(Date.now() - 5 * 60000).toLocaleString() },
     { id: 3, location: 'Exhaust Pipe Section 2', temperature: 830, threshold: 800, severity: 'Warning', timestamp: new Date(Date.now() - 8 * 60000).toLocaleString() },
@@ -53,15 +52,6 @@ const ThermovisionPage = () => {
       exhaust: 530 + Math.sin(i * 0.18) * 70 + Math.random() * 35,
       bearing: 65 + Math.sin(i * 0.2) * 8 + Math.random() * 4,
       generator: 82 + Math.sin(i * 0.16) * 10 + Math.random() * 5,
-    }))
-  );
-
-  // Heat distribution map data (simulated thermal image pixels)
-  const [heatMapData, setHeatMapData] = useState(
-    Array.from({ length: 100 }, () => ({
-      x: Math.random() * 640,
-      y: Math.random() * 480,
-      temp: Math.random() * 800 + 200,
     }))
   );
 

@@ -20,6 +20,11 @@ const Monitoring = () => {
   const { liveData, isConnected } = useSelector((state) => state.rtm);
   const [selectedRange, setSelectedRange] = useState(TIME_RANGES.LIVE);
 
+  // Product honesty: when REAL live data is flowing through the WebSocket
+  // bridge, it takes precedence. The client-side synthetic series is only a
+  // simulation fallback and is always labelled as such in the UI.
+  const usingLiveData = Array.isArray(liveData) && liveData.length > 0;
+
   // DVR Data Validation Results
   const [dvrData, setDvrData] = useState({
     validationResults: [
@@ -151,23 +156,24 @@ const Monitoring = () => {
 
   const displayData = useMemo(() => {
     const now = Date.now();
-    
-    // Use chartData instead of liveData
-    const dataSource = chartData.length > 0 ? chartData : liveData;
-    
+
+    // Prefer real live data from the RTM WebSocket bridge; fall back to the
+    // simulated series only when no live data has arrived yet.
+    const dataSource = usingLiveData ? liveData : chartData;
+
     switch (selectedRange) {
       case TIME_RANGES.LAST_10M:
         return dataSource.filter(d => new Date(d.timestamp).getTime() >= (now - 10 * 60 * 1000));
       case TIME_RANGES.LAST_1H:
         return dataSource.filter(d => new Date(d.timestamp).getTime() >= (now - 60 * 60 * 1000));
       case TIME_RANGES.LAST_8H:
-        return dataSource.filter(d => new Date(d.timestamp).getTime() >= (now - 8 * 60 * 60 * 1000));
+        return dataSource.filter(d => new Date(d.timestamp).getTime() >= (now - 8 * 60 * 1000));
       case TIME_RANGES.LIVE:
       default:
         // Show the latest 75 points for live view performance
         return dataSource.slice(-75);
     }
-  }, [chartData, liveData, selectedRange]);
+  }, [chartData, liveData, selectedRange, usingLiveData]);
 
   const histogramData = useMemo(() => {
     const bins = {};
@@ -196,10 +202,17 @@ const Monitoring = () => {
                 <Button onClick={() => setSelectedRange(TIME_RANGES.LAST_1H)} variant={selectedRange === TIME_RANGES.LAST_1H ? 'contained' : 'outlined'}>1h</Button>
                 <Button onClick={() => setSelectedRange(TIME_RANGES.LAST_8H)} variant={selectedRange === TIME_RANGES.LAST_8H ? 'contained' : 'outlined'}>8h</Button>
             </ButtonGroup>
-            <Chip 
+            <Chip
               label={isConnected ? 'Connected' : 'Disconnected'}
               color={isConnected ? 'success' : 'error'}
               variant="filled"
+            />
+            {/* Never present the synthetic demo series as live monitoring */}
+            <Chip
+              label={usingLiveData ? 'Live data' : 'Simulation (demo data)'}
+              color={usingLiveData ? 'success' : 'warning'}
+              variant="outlined"
+              data-testid="data-source-badge"
             />
         </Box>
       </Box>

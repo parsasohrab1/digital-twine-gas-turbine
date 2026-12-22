@@ -10,7 +10,10 @@ import {
 const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
   const canvasRef = useRef(null);
   const [isRotating, setIsRotating] = useState(false);
-  const [rotation, setRotation] = useState({ x: 0, y: 0, z: 0 });
+  // Rotation lives in a ref: the animation loop updates it per frame without
+  // re-rendering the whole component (state here caused an infinite
+  // setState -> effect -> setState loop that hung the test/CI environment).
+  const rotationRef = useRef({ x: 0, y: 0, z: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotationSpeed, setRotationSpeed] = useState(0.5);
   const animationRef = useRef(null);
@@ -59,7 +62,7 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
       const bladeCount = 12 + i * 2;
       const radius = height * (0.35 - i * 0.02);
       
-      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#4CAF50', rotation.y + i * 10);
+      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#4CAF50', rot.y + i * 10);
     }
 
     // Draw combustion chamber (middle)
@@ -84,7 +87,7 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
       const bladeCount = 8 + i;
       const radius = height * (0.30 - i * 0.03);
       
-      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#9C27B0', rotation.y - i * 15);
+      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#9C27B0', rot.y - i * 15);
     }
 
     // Draw exhaust (right end)
@@ -167,13 +170,13 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
 
     const animate = () => {
       if (isRotating) {
-        setRotation(prev => ({
-          ...prev,
-          y: prev.y + rotationSpeed
-        }));
+        rotationRef.current = {
+          ...rotationRef.current,
+          y: rotationRef.current.y + rotationSpeed
+        };
       }
-      
-      drawTurbine(ctx, width, height, rotation, zoom);
+
+      drawTurbine(ctx, width, height, rotationRef.current, zoom);
       animationRef.current = requestAnimationFrame(animate);
     };
 
@@ -184,7 +187,7 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
         cancelAnimationFrame(animationRef.current);
       }
     };
-  }, [rotation, zoom, isRotating, rotationSpeed, selectedComponent]);
+  }, [zoom, isRotating, rotationSpeed, selectedComponent]);
 
   // Handle canvas click for component selection
   const handleCanvasClick = (e) => {
@@ -206,7 +209,7 @@ const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
   };
 
   const handleReset = () => {
-    setRotation({ x: 0, y: 0, z: 0 });
+    rotationRef.current = { x: 0, y: 0, z: 0 };
     setZoom(1);
     setIsRotating(false);
   };

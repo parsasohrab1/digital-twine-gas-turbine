@@ -181,7 +181,7 @@ const ThreeDAnalysis = () => {
 
   // Temperature heat map data (3D coordinates with temperature values)
   const heatMapData = componentData.flatMap(comp => 
-    Array.from({ length: 20 }, (_, i) => ({
+    Array.from({ length: 20 }, () => ({
       x: comp.position.x + (Math.random() - 0.5) * 0.5,
       y: comp.position.y + (Math.random() - 0.5) * 0.5,
       z: comp.position.z + (Math.random() - 0.5) * 0.5,

@@ -54,7 +54,7 @@ const PDMPage = () => {
   };
 
   // PDM Data
-  const [pdmData, setPdmData] = useState({
+  const [pdmData] = useState({
     rul: 45, // Remaining Useful Life in days
     healthScore: 87,
     maintenanceSchedule: [
@@ -988,7 +988,7 @@ const PDMPage = () => {
 
             {/* Sensor Parameter Display Grid */}
             <Grid container spacing={2} justifyContent="center">
-              {Object.entries(sensorsData[selectedSensor].parameters).map(([paramName, paramData], index) => (
+              {Object.entries(sensorsData[selectedSensor].parameters).map(([paramName, paramData]) => (
                 <Grid item key={paramName}>
                   <Box
                     sx={{
@@ -1546,7 +1546,7 @@ const PDMPage = () => {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {pdmData.maintenanceSchedule.map((row, index) => (
+                  {pdmData.maintenanceSchedule.map((row) => (
                     <TableRow 
                       key={row.component} 
                       hover

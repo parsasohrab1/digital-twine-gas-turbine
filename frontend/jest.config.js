@@ -3,7 +3,8 @@ export default {
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.js'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
-    '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
+    '\\.(css|less|scss|sass)$': '<rootDir>/src/__mocks__/assetMock.js',
+    '\\.(png|jpe?g|gif|svg|webp|avif|ico)$': '<rootDir>/src/__mocks__/assetMock.js',
   },
   transform: {
     '^.+\\.(js|jsx)$': 'babel-jest',
