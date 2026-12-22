@@ -8,7 +8,8 @@ import pandas as pd
 import onnxruntime as ort
 import pymysql
 import pickle
-from influxdb_client import InfluxDBClient, Point  # ADDED Point
+from influxdb_client import InfluxDBClient, Point
+from influxdb_client.client.write_api import SYNCHRONOUS
 from dotenv import load_dotenv
 import json
 from backend.core import config
@@ -104,7 +105,7 @@ def log_rul_to_influxdb(rul_value: float):
             token=INFLUXDB_CONFIG["token"],
             org=INFLUXDB_CONFIG["org"],
         ) as client:
-            write_api = client.write_api()
+            write_api = client.write_api(write_options=SYNCHRONOUS)
 
             # Create the Point: log the RUL prediction
             point = (
@@ -156,5 +157,7 @@ def main():
 
 
 if __name__ == "__main__":
-    time.sleep(200)
+    # Core dependencies are already gated by Compose; only allow a brief
+    # startup settle period before running the one-shot prediction.
+    time.sleep(5)
     main()

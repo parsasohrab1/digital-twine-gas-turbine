@@ -1,6 +1,8 @@
+﻿Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+
 # Script to wait for Docker Desktop and then start the system
 
-Write-Host "🐳 Waiting for Docker Desktop to be ready..." -ForegroundColor Cyan
+Write-Host "≡ƒÉ│ Waiting for Docker Desktop to be ready..." -ForegroundColor Cyan
 Write-Host ""
 
 # Start Docker Desktop if not running
@@ -8,7 +10,7 @@ $dockerPath = "C:\Program Files\Docker\Docker\Docker Desktop.exe"
 if (Test-Path $dockerPath) {
     $dockerProcess = Get-Process "Docker Desktop" -ErrorAction SilentlyContinue
     if (-not $dockerProcess) {
-        Write-Host "🔧 Starting Docker Desktop..." -ForegroundColor Yellow
+        Write-Host "≡ƒöº Starting Docker Desktop..." -ForegroundColor Yellow
         Start-Process $dockerPath
         Start-Sleep -Seconds 5
     }
@@ -18,7 +20,7 @@ if (Test-Path $dockerPath) {
 $env:Path = [System.Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [System.Environment]::GetEnvironmentVariable("Path","User")
 
 # Wait for Docker to be ready
-Write-Host "⏳ Waiting for Docker to be ready (this may take 1-2 minutes)..." -ForegroundColor Yellow
+Write-Host "ΓÅ│ Waiting for Docker to be ready (this may take 1-2 minutes)..." -ForegroundColor Yellow
 Write-Host ""
 
 $maxAttempts = 60  # 5 minutes total
@@ -30,7 +32,7 @@ while ($attempt -lt $maxAttempts) {
         docker ps | Out-Null
         $dockerReady = $true
         Write-Host ""
-        Write-Host "✅ Docker is ready!" -ForegroundColor Green
+        Write-Host "Γ£à Docker is ready!" -ForegroundColor Green
         break
     } catch {
         $attempt++
@@ -45,19 +47,19 @@ while ($attempt -lt $maxAttempts) {
 
 if (-not $dockerReady) {
     Write-Host ""
-    Write-Host "⚠️  Docker Desktop is taking longer than expected" -ForegroundColor Yellow
+    Write-Host "ΓÜá∩╕Å  Docker Desktop is taking longer than expected" -ForegroundColor Yellow
     Write-Host "Please check Docker Desktop manually and ensure it's running" -ForegroundColor Yellow
     Write-Host "Then run: docker-compose up -d" -ForegroundColor Yellow
     exit 1
 }
 
 Write-Host ""
-Write-Host "🚀 Starting Digital Twin Gas Turbine System..." -ForegroundColor Green
+Write-Host "≡ƒÜÇ Starting Digital Twin Gas Turbine System..." -ForegroundColor Green
 Write-Host ""
 
 # Check if .env exists
 if (-not (Test-Path .env)) {
-    Write-Host "⚠️  .env file not found. Creating default .env..." -ForegroundColor Yellow
+    Write-Host "ΓÜá∩╕Å  .env file not found. Creating default .env..." -ForegroundColor Yellow
     @"
 # Database Configuration
 DB_HOST=mysql
@@ -103,27 +105,27 @@ MLFLOW_TRACKING_URI=http://mlflow:5000
 
 # Start services
 try {
-    Write-Host "🔧 Starting Docker containers..." -ForegroundColor Cyan
+    Write-Host "≡ƒöº Starting Docker containers..." -ForegroundColor Cyan
     Write-Host "This may take several minutes on first run..." -ForegroundColor Yellow
     Write-Host ""
     
     docker-compose up -d
     
     Write-Host ""
-    Write-Host "✅ Services started!" -ForegroundColor Green
+    Write-Host "Γ£à Services started!" -ForegroundColor Green
     Write-Host ""
     
     # Wait a bit for services to initialize
-    Write-Host "⏳ Waiting for services to initialize (30 seconds)..." -ForegroundColor Cyan
+    Write-Host "ΓÅ│ Waiting for services to initialize (30 seconds)..." -ForegroundColor Cyan
     Start-Sleep -Seconds 30
     
     # Show status
     Write-Host ""
-    Write-Host "📊 Service Status:" -ForegroundColor Cyan
+    Write-Host "≡ƒôè Service Status:" -ForegroundColor Cyan
     docker-compose ps
     
     Write-Host ""
-    Write-Host "🌐 Access Points:" -ForegroundColor Cyan
+    Write-Host "≡ƒîÉ Access Points:" -ForegroundColor Cyan
     Write-Host "  - Backend API:     http://localhost:5000" -ForegroundColor White
     Write-Host "  - Frontend:        http://localhost:5173 (run 'cd frontend && npm run dev')" -ForegroundColor White
     Write-Host "  - Prometheus:      http://localhost:9090" -ForegroundColor White
@@ -132,23 +134,22 @@ try {
     Write-Host "  - InfluxDB:        http://localhost:8086" -ForegroundColor White
     
     Write-Host ""
-    Write-Host "📋 View logs:" -ForegroundColor Cyan
+    Write-Host "≡ƒôï View logs:" -ForegroundColor Cyan
     Write-Host "  docker-compose logs -f" -ForegroundColor White
     Write-Host ""
-    Write-Host "📋 Default users:" -ForegroundColor Cyan
+    Write-Host "≡ƒôï Default users:" -ForegroundColor Cyan
     Write-Host "  - admin / admin123 (role: admin)" -ForegroundColor White
     Write-Host "  - engineer / admin123 (role: engineer)" -ForegroundColor White
     Write-Host "  - operator / admin123 (role: operator)" -ForegroundColor White
     
     Write-Host ""
-    Write-Host "✅ System is running! Check logs with: docker-compose logs -f" -ForegroundColor Green
+    Write-Host "Γ£à System is running! Check logs with: docker-compose logs -f" -ForegroundColor Green
     
 } catch {
     Write-Host ""
-    Write-Host "❌ Error starting services" -ForegroundColor Red
+    Write-Host "Γ¥î Error starting services" -ForegroundColor Red
     Write-Host $_.Exception.Message -ForegroundColor Red
     Write-Host ""
     Write-Host "Try running manually: docker-compose up -d" -ForegroundColor Yellow
     exit 1
 }
-

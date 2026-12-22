@@ -1,6 +1,6 @@
-# 🚀 Quick Start Guide
+﻿# ðŸš€ Quick Start Guide
 
-## ⚠️ Prerequisites
+## âš ï¸ Prerequisites
 
 ### 1. Install Docker Desktop for Windows
 
@@ -18,7 +18,7 @@ docker-compose --version
 
 The `.env` file has already been created. You can change the values.
 
-## 🔧 Starting the System
+## ðŸ”§ Starting the System
 
 ### Step 1: Start all services
 
@@ -52,7 +52,7 @@ npm install
 npm run dev
 ```
 
-## 🌐 Accessing Services
+## ðŸŒ Accessing Services
 
 | Service | Address | Login info |
 |-------|------|--------------|
@@ -63,7 +63,7 @@ npm run dev
 | **MLflow** | http://localhost:5001 | - |
 | **InfluxDB** | http://localhost:8086 | Token required |
 
-## 🔐 Login and Getting a Token
+## ðŸ” Login and Getting a Token
 
 ```powershell
 # Login and get a Token
@@ -81,15 +81,15 @@ Invoke-RestMethod -Uri "http://localhost:5000/api/data/get_live_data" `
   -Headers @{Authorization = "Bearer $token"}
 ```
 
-## 👤 Default Users
+## ðŸ‘¤ Default Users
 
 - **admin** / **admin123** (role: admin)
 - **engineer** / **admin123** (role: engineer)
 - **operator** / **admin123** (role: operator)
 
-⚠️ **Note:** Be sure to change the passwords in production!
+âš ï¸ **Note:** Be sure to change the passwords in production!
 
-## 📊 Checking System Status
+## ðŸ“Š Checking System Status
 
 ### Viewing service logs
 
@@ -116,7 +116,7 @@ docker-compose logs -f rto-consumer
 2. Search for the metric: `api_request_duration_seconds`
 3. View other metrics in Grafana: http://localhost:3000
 
-## 🛑 Stopping the System
+## ðŸ›‘ Stopping the System
 
 ```powershell
 # Stop all services
@@ -126,7 +126,7 @@ docker-compose down
 docker-compose down -v
 ```
 
-## 🔄 Restarting
+## ðŸ”„ Restarting
 
 ```powershell
 # Restart
@@ -136,7 +136,7 @@ docker-compose restart
 docker-compose restart backend
 ```
 
-## ❗ Troubleshooting
+## â— Troubleshooting
 
 ### Problem: Port is in use
 
@@ -163,14 +163,14 @@ docker-compose ps
 
 ```powershell
 # Check init.sql
-cat init/init.sql
+cat mysql/init/init.sql
 
 # Run manually
-docker-compose exec mysql mysql -u root -p compressor_db < init/init.sql
+docker-compose exec mysql mysql -u root -p compressor_db < mysql/init/init.sql
 # Password: root_password_123
 ```
 
-## ✅ Setup Checklist
+## âœ… Setup Checklist
 
 - [ ] Docker Desktop is installed and running
 - [ ] The `.env` file exists
@@ -183,5 +183,4 @@ docker-compose exec mysql mysql -u root -p compressor_db < init/init.sql
 
 ---
 
-**The system is ready!** 🎉
-
+**The system is ready!** ðŸŽ‰

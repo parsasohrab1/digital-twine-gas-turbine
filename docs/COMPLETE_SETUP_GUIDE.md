@@ -1,15 +1,15 @@
-# 🚀 Complete System Setup Guide
+﻿# ðŸš€ Complete System Setup Guide
 
 This guide describes all the steps for setting up the Digital Twin Gas Turbine system.
 
-## 📋 Prerequisites
+## ðŸ“‹ Prerequisites
 
 - Docker & Docker Compose
 - Python 3.11+
 - Node.js 18+ (for the Frontend)
 - 8GB+ RAM recommended
 
-## 🔧 Setup
+## ðŸ”§ Setup
 
 ### 1. Clone and Initial Setup
 
@@ -78,14 +78,14 @@ docker-compose ps
 
 ### 4. Initialize Database
 
-The Database is initialized automatically with `init/init.sql`.
+The Database is initialized automatically with `mysql/init/init.sql`.
 
 Default users:
 - **admin** / **admin123** (role: admin)
 - **engineer** / **admin123** (role: engineer)
 - **operator** / **admin123** (role: operator)
 
-⚠️ **Note:** Be sure to change the passwords in production!
+âš ï¸ **Note:** Be sure to change the passwords in production!
 
 ### 5. Start the Frontend
 
@@ -97,7 +97,7 @@ npm run dev
 
 The Frontend is available at http://localhost:5173.
 
-## 🌐 Access Points
+## ðŸŒ Access Points
 
 | Service | URL | Credentials |
 |---------|-----|-------------|
@@ -108,7 +108,7 @@ The Frontend is available at http://localhost:5173.
 | **MLflow** | http://localhost:5001 | - |
 | **InfluxDB** | http://localhost:8086 | Token required |
 
-## 🔐 Authentication
+## ðŸ” Authentication
 
 ### Login
 
@@ -127,7 +127,7 @@ curl -X GET http://localhost:5000/api/data/get_live_data \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-## 📊 Monitoring
+## ðŸ“Š Monitoring
 
 ### Prometheus Metrics
 
@@ -142,14 +142,14 @@ Metrics are available at:
 2. Dashboards load automatically
 3. System Overview and Data Quality dashboards are available
 
-## 🔄 Workflow Example
+## ðŸ”„ Workflow Example
 
 ### 1. Data Flow:
 ```
-Sensor Data → Kafka (sensors-raw) → DVR Consumer → Kafka (sensors-validated) 
-→ RTM Consumer → Anomaly Detection → Alerts
-→ RTO Consumer → Optimization Suggestions → Digital Twin Validation
-→ InfluxDB → API → Frontend
+Sensor Data â†’ Kafka (sensors-raw) â†’ DVR Consumer â†’ Kafka (sensors-validated)
+â†’ RTM Consumer â†’ Anomaly Detection â†’ Alerts
+â†’ RTO Consumer â†’ Optimization Suggestions â†’ Digital Twin Validation
+â†’ InfluxDB â†’ API â†’ Frontend
 ```
 
 ### 2. Control Action:
@@ -161,7 +161,7 @@ Sensor Data → Kafka (sensors-raw) → DVR Consumer → Kafka (sensors-validate
 5. Audit trail logged
 ```
 
-## 🧪 Testing
+## ðŸ§ª Testing
 
 ### Backend Tests:
 ```bash
@@ -174,7 +174,7 @@ cd frontend
 npm test
 ```
 
-## 📝 Troubleshooting
+## ðŸ“ Troubleshooting
 
 ### Problem: Kafka connection failed
 ```bash
@@ -196,7 +196,7 @@ docker-compose exec mysql mysqladmin ping -h localhost -u root -p
 - Port 8000 must be open
 - The Prometheus config must be correct
 
-## ✅ Verification Checklist
+## âœ… Verification Checklist
 
 - [ ] All containers are running
 - [ ] The Database is initialized
@@ -210,5 +210,4 @@ docker-compose exec mysql mysqladmin ping -h localhost -u root -p
 
 ---
 
-**The system is ready for use!** 🎉
-
+**The system is ready for use!** ðŸŽ‰

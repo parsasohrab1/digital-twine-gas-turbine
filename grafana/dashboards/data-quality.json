@@ -1,50 +1,83 @@
 {
-  "dashboard": {
-    "title": "Data Quality Dashboard",
-    "tags": ["data", "quality", "dvr"],
-    "timezone": "browser",
-    "panels": [
-      {
-        "title": "DVR Validation Rate",
-        "targets": [
-          {
-            "expr": "rate(dvr_validations_total[5m])",
-            "legendFormat": "{{validation_type}} - {{result}}"
-          }
-        ],
-        "type": "graph"
-      },
-      {
-        "title": "DVR Correction Rate",
-        "targets": [
-          {
-            "expr": "rate(dvr_corrections_total[5m])",
-            "legendFormat": "{{correction_type}}"
-          }
-        ],
-        "type": "graph"
-      },
-      {
-        "title": "Data Quality Score",
-        "targets": [
-          {
-            "expr": "(dvr_validations_total{result=\"passed\"} / dvr_validations_total) * 100",
-            "legendFormat": "Quality Score %"
-          }
-        ],
-        "type": "singlestat"
-      },
-      {
-        "title": "Outlier Detection Rate",
-        "targets": [
-          {
-            "expr": "rate(rtm_anomalies_detected_total[5m])",
-            "legendFormat": "Anomalies/min"
-          }
-        ],
-        "type": "graph"
-      }
-    ]
-  }
+    "title":  "Data Quality Dashboard",
+    "tags":  [
+                 "data",
+                 "quality",
+                 "dvr"
+             ],
+    "timezone":  "browser",
+    "panels":  [
+                   {
+                       "title":  "DVR Validation Rate",
+                       "targets":  [
+                                       {
+                                           "expr":  "rate(dvr_validations_total[5m])",
+                                           "legendFormat":  "{{validation_type}} - {{result}}"
+                                       }
+                                   ],
+                       "type":  "graph",
+                       "id":  1,
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  0
+                                   }
+                   },
+                   {
+                       "title":  "DVR Correction Rate",
+                       "targets":  [
+                                       {
+                                           "expr":  "rate(dvr_corrections_total[5m])",
+                                           "legendFormat":  "{{correction_type}}"
+                                       }
+                                   ],
+                       "type":  "graph",
+                       "id":  9,
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  8
+                                   }
+                   },
+                   {
+                       "title":  "Data Quality Score",
+                       "targets":  [
+                                       {
+                                           "expr":  "(dvr_validations_total{result=\"passed\"} / dvr_validations_total) * 100",
+                                           "legendFormat":  "Quality Score %"
+                                       }
+                                   ],
+                       "type":  "singlestat",
+                       "id":  17,
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  16
+                                   }
+                   },
+                   {
+                       "title":  "Outlier Detection Rate",
+                       "targets":  [
+                                       {
+                                           "expr":  "rate(rtm_anomalies_detected_total[5m])",
+                                           "legendFormat":  "Anomalies/min"
+                                       }
+                                   ],
+                       "type":  "graph",
+                       "id":  25,
+                       "gridPos":  {
+                                       "h":  8,
+                                       "w":  24,
+                                       "x":  0,
+                                       "y":  24
+                                   }
+                   }
+               ],
+    "id":  null,
+    "uid":  "data-quality",
+    "schemaVersion":  39,
+    "version":  1
 }
-

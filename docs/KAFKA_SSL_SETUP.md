@@ -1,13 +1,13 @@
-# Kafka SSL/TLS Setup Guide
+﻿# Kafka SSL/TLS Setup Guide
 
 This guide describes how to configure SSL/TLS for Kafka.
 
-## 📋 Prerequisites
+## ðŸ“‹ Prerequisites
 
 - OpenSSL
 - Java keytool (for generating keystores)
 
-## 🔐 Generating Certificates
+## ðŸ” Generating Certificates
 
 ### Step 1: Run the Certificate Generation Script
 
@@ -17,10 +17,10 @@ chmod +x scripts/generate_kafka_certs.sh
 ```
 
 This script generates the following:
-- `kafka_certs/ca-cert.pem` - CA certificate (for clients)
-- `kafka_certs/kafka.server.keystore.jks` - Server keystore
-- `kafka_certs/kafka.server.truststore.jks` - Server truststore
-- `kafka_certs/kafka.client.truststore.jks` - Client truststore
+- `kafka/certs/ca-cert.pem` - CA certificate (for clients)
+- `kafka/certs/kafka.server.keystore.jks` - Server keystore
+- `kafka/certs/kafka.server.truststore.jks` - Server truststore
+- `kafka/certs/kafka.client.truststore.jks` - Client truststore
 
 ### Step 2: Enable SSL in Kafka
 
@@ -28,7 +28,7 @@ Add to the `.env` file:
 
 ```env
 KAFKA_SSL_ENABLED=true
-KAFKA_CERT_DIR=kafka_certs
+KAFKA_CERT_DIR=kafka/certs
 KAFKA_INTER_BROKER_LISTENER=SSL  # to use SSL between brokers
 ```
 
@@ -39,7 +39,7 @@ The SSL options in `docker-compose.yml` are marked with comments. To enable:
 1. Uncomment the SSL environment variables in the Kafka service
 2. Make sure the certificates volume is mounted
 
-## 🔧 Use in Python Clients
+## ðŸ”§ Use in Python Clients
 
 ### Using the Secure Producer
 
@@ -64,7 +64,7 @@ consumer = create_secure_kafka_consumer(
 )
 ```
 
-## ⚠️ Security Notes
+## âš ï¸ Security Notes
 
 1. **Development vs Production:**
    - The generated certificates are self-signed and suitable only for development
@@ -78,7 +78,7 @@ consumer = create_secure_kafka_consumer(
    - Certificates must be rotated periodically
    - Have a plan for certificate renewal
 
-## 🧪 Testing the SSL Connection
+## ðŸ§ª Testing the SSL Connection
 
 ```python
 from backend.core.kafka_ssl import get_kafka_ssl_context
@@ -90,7 +90,7 @@ else:
     print("SSL is not configured or disabled")
 ```
 
-## 📝 Migration Guide
+## ðŸ“ Migration Guide
 
 To migrate existing consumers to SSL:
 
@@ -99,7 +99,7 @@ To migrate existing consumers to SSL:
 3. Change the Port from `9092` to `9093`
 4. Test and make sure the connection is established
 
-## 🐛 Troubleshooting
+## ðŸ› Troubleshooting
 
 ### Problem: "SSL handshake failed"
 - Check that the certificates are in the correct path
@@ -112,4 +112,3 @@ To migrate existing consumers to SSL:
 ### Problem: "Kafka broker not available"
 - Check that Kafka started with SSL listeners
 - Check the Kafka logs
-

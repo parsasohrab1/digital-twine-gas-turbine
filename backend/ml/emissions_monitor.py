@@ -11,9 +11,13 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    mean_absolute_error, mean_squared_error, r2_score, median_absolute_error,
+    explained_variance_score, max_error,
+)
 from typing import Dict, Tuple, Optional
 import pickle
+import joblib
 import json
 from pathlib import Path
 
@@ -34,6 +38,8 @@ class EmissionsMonitor:
     def __init__(self):
         self.models = {}
         self.scalers = {}
+        self.imputers = {}
+        self.bias_corrections = {}
         self.feature_names = None
         self.target_names = ['TEY', 'NOX', 'CO']
         self.metadata = {
@@ -96,6 +102,7 @@ class EmissionsMonitor:
             # Store model and scaler
             self.models[target] = model
             self.scalers[target] = scaler
+            self.imputers[target] = None
             
             # Compute training metrics
             y_pred_train = model.predict(X_scaled)
@@ -127,8 +134,12 @@ class EmissionsMonitor:
         
         predictions = {}
         for target in self.target_names:
-            X_scaled = self.scalers[target].transform(X[self.feature_names])
-            predictions[target] = self.models[target].predict(X_scaled)
+            values = X[self.feature_names].to_numpy(dtype=float)
+            imputer = self.imputers.get(target)
+            if imputer is not None:
+                values = imputer.transform(values)
+            X_scaled = self.scalers[target].transform(values)
+            predictions[target] = self.models[target].predict(X_scaled) - float(self.bias_corrections.get(target, 0.0))
         
         return pd.DataFrame(predictions, index=X.index)
     
@@ -147,12 +158,24 @@ class EmissionsMonitor:
         metrics = {}
         
         for target in self.target_names:
+            actual = np.asarray(y[target], dtype=float)
+            predicted = np.asarray(y_pred[target], dtype=float)
+            error = predicted - actual
+            absolute_error = np.abs(error)
             metrics[target] = {
-                'mae': float(mean_absolute_error(y[target], y_pred[target])),
-                'rmse': float(np.sqrt(mean_squared_error(y[target], y_pred[target]))),
-                'r2': float(r2_score(y[target], y_pred[target])),
-                'mean_true': float(y[target].mean()),
-                'std_true': float(y[target].std())
+                'mae': float(mean_absolute_error(actual, predicted)),
+                'mse': float(mean_squared_error(actual, predicted)),
+                'rmse': float(np.sqrt(mean_squared_error(actual, predicted))),
+                'r2': float(r2_score(actual, predicted)),
+                'mape_pct': float(np.mean(absolute_error / np.maximum(np.abs(actual), 1e-8)) * 100.0),
+                'smape_pct': float(np.mean(2.0 * absolute_error / np.maximum(np.abs(actual) + np.abs(predicted), 1e-8)) * 100.0),
+                'median_absolute_error': float(median_absolute_error(actual, predicted)),
+                'explained_variance': float(explained_variance_score(actual, predicted)),
+                'max_absolute_error': float(max_error(actual, predicted)),
+                'mean_error_bias': float(np.mean(error)),
+                'wape_pct': float(np.sum(absolute_error) / max(np.sum(np.abs(actual)), 1e-8) * 100.0),
+                'mean_true': float(np.mean(actual)),
+                'std_true': float(np.std(actual, ddof=1)),
             }
         
         return metrics
@@ -186,6 +209,8 @@ class EmissionsMonitor:
         save_data = {
             'models': self.models,
             'scalers': self.scalers,
+            'imputers': self.imputers,
+            'bias_corrections': self.bias_corrections,
             'feature_names': self.feature_names,
             'target_names': self.target_names,
             'metadata': self.metadata
@@ -198,12 +223,14 @@ class EmissionsMonitor:
     @classmethod
     def load(cls, filepath: str) -> 'EmissionsMonitor':
         """Load trained model from disk."""
-        with open(filepath, 'rb') as f:
-            save_data = pickle.load(f)
+        # joblib.load supports both the compressed training bundle and legacy pickle saves.
+        save_data = joblib.load(filepath)
         
         monitor = cls()
         monitor.models = save_data['models']
         monitor.scalers = save_data['scalers']
+        monitor.imputers = save_data.get('imputers', {})
+        monitor.bias_corrections = save_data.get('bias_corrections', {})
         monitor.feature_names = save_data['feature_names']
         monitor.target_names = save_data['target_names']
         monitor.metadata = save_data['metadata']

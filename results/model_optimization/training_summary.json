@@ -1,0 +1,54 @@
+{
+  "model_bundle": "artifacts\\emissions\\uci_gas_turbine_regressors.joblib",
+  "metrics": "results\\model_optimization\\kpi_benchmark.json",
+  "predictions": "results\\model_optimization\\holdout_predictions.csv",
+  "selected_models": {
+    "TEY": "extra_trees",
+    "NOX": "random_forest",
+    "CO": "random_forest"
+  },
+  "holdout_metrics": {
+    "TEY": {
+      "mae": 1.068963837195174,
+      "mse": 2.686425980577647,
+      "rmse": 1.6390320254887172,
+      "r2": 0.9897127098375524,
+      "mape_pct": 0.8190393729361742,
+      "smape_pct": 0.8144899556000054,
+      "median_absolute_error": 0.6828956885901505,
+      "explained_variance": 0.9898342423227934,
+      "max_absolute_error": 11.166370377764466,
+      "mean_error_bias": 0.1781488954860548,
+      "wape_pct": 0.7979431070898222,
+      "n_samples": 7347
+    },
+    "NOX": {
+      "mae": 5.938673901447043,
+      "mse": 53.76771686602934,
+      "rmse": 7.332647329991355,
+      "r2": 0.5537106464447963,
+      "mape_pct": 10.125096545791077,
+      "smape_pct": 9.911886492004525,
+      "median_absolute_error": 5.2511464103745595,
+      "explained_variance": 0.5549325708207276,
+      "max_absolute_error": 47.081722503365064,
+      "mean_error_bias": 0.3836848919501808,
+      "wape_pct": 9.934749687319329,
+      "n_samples": 7347
+    },
+    "CO": {
+      "mae": 0.9801971920938988,
+      "mse": 2.431108700117913,
+      "rmse": 1.5592013019869861,
+      "r2": 0.513629821307581,
+      "mape_pct": 33.48089825666026,
+      "smape_pct": 39.29739681130699,
+      "median_absolute_error": 0.7678122855358853,
+      "explained_variance": 0.65543288153437,
+      "max_absolute_error": 34.82185335962676,
+      "mean_error_bias": -0.8419019609579452,
+      "wape_pct": 31.33669654480536,
+      "n_samples": 7347
+    }
+  }
+}

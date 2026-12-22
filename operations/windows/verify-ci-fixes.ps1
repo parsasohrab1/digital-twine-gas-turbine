@@ -1,3 +1,5 @@
+﻿Set-Location (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+
 # CI/CD Fixes Verification Script
 # Run this to verify all fixes are working before pushing to GitHub
 
@@ -109,7 +111,7 @@ Write-Host "=====================================" -ForegroundColor Cyan
 Write-Host ""
 
 if ($ErrorCount -eq 0) {
-    Write-Host "✅ All checks passed!" -ForegroundColor Green
+    Write-Host "Γ£à All checks passed!" -ForegroundColor Green
     Write-Host ""
     Write-Host "Next steps:" -ForegroundColor Yellow
     Write-Host "1. Review the changes with: git status" -ForegroundColor White
@@ -118,12 +120,12 @@ if ($ErrorCount -eq 0) {
     Write-Host "4. Push: git push origin main" -ForegroundColor White
     Write-Host "5. Check GitHub Actions tab to see the pipeline run" -ForegroundColor White
 } else {
-    Write-Host "❌ $ErrorCount error(s) found!" -ForegroundColor Red
+    Write-Host "Γ¥î $ErrorCount error(s) found!" -ForegroundColor Red
     Write-Host "Please fix the errors above before pushing." -ForegroundColor Yellow
 }
 
 if ($WarningCount -gt 0) {
-    Write-Host "⚠️  $WarningCount warning(s) found" -ForegroundColor Yellow
+    Write-Host "ΓÜá∩╕Å  $WarningCount warning(s) found" -ForegroundColor Yellow
 }
 
 Write-Host ""
@@ -132,4 +134,3 @@ Write-Host ""
 
 # Return exit code
 exit $ErrorCount
-

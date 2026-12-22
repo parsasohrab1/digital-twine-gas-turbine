@@ -1,7 +1,7 @@
 import os
 import logging
 import pandas as pd
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from urllib.parse import quote_plus
 from dotenv import load_dotenv
 
@@ -38,7 +38,7 @@ def load_data_to_db():
 
     try:
         logger.info(f"Reading data from '{CSV_FILE_PATH}'...")
-        chunk_iter = pd.read_csv(CSV_FILE_PATH, chunksize=10000)
+        chunk_iter = pd.read_csv(CSV_FILE_PATH, chunksize=1000)
         logger.info("Successfully started reading CSV data.")
 
         encoded_password = quote_plus(DB_PASSWORD)
@@ -47,6 +47,18 @@ def load_data_to_db():
             f"@{DB_HOST}:{DB_PORT}/{DB_DATABASE}"
         )
         engine = create_engine(connection_str)
+
+        # Protect an already-populated production table from accidental replacement.
+        with engine.connect() as conn:
+            table_exists = conn.execute(
+                text("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = :database AND table_name = :table"),
+                {"database": DB_DATABASE, "table": TABLE_NAME},
+            ).scalar()
+            if table_exists:
+                logger.info(
+                    f"Table '{TABLE_NAME}' already exists; skipping import to preserve existing data."
+                )
+                return
 
         logger.info(f"Loading data into table '{TABLE_NAME}'... This may take a while.")
 

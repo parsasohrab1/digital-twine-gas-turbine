@@ -100,24 +100,27 @@ class BayesianSensorEstimator:
                         observed=observed_value,
                     )
                 
-                # Sample from posterior
-                trace = pm.sample(
-                    draws=1000,
-                    tune=500,
-                    return_inference_data=False,
-                    progressbar=False,
-                )
-                
-                # Extract statistics
-                posterior_samples = trace[sensor_name]
-                mean_estimate = float(np.mean(posterior_samples))
-                std_estimate = float(np.std(posterior_samples))
-                
-                # Confidence intervals
-                percentiles = np.percentile(posterior_samples, [2.5, 50, 97.5])
+                # The Normal prior and Normal likelihood are conjugate.
+                # Compute the exact posterior analytically instead of running
+                # an expensive NUTS sampler for every incoming sensor record.
+                prior_precision = 1.0 / (prior_std ** 2)
+                if observed_value is not None and uncertainty > 0:
+                    observation_precision = 1.0 / (uncertainty ** 2)
+                    posterior_variance = 1.0 / (prior_precision + observation_precision)
+                    mean_estimate = posterior_variance * (
+                        prior_mean * prior_precision + observed_value * observation_precision
+                    )
+                    std_estimate = float(np.sqrt(posterior_variance))
+                else:
+                    mean_estimate = float(prior_mean)
+                    std_estimate = float(prior_std)
+
+                mean_estimate = float(mean_estimate)
+                lower = mean_estimate - 1.96 * std_estimate
+                upper = mean_estimate + 1.96 * std_estimate
                 confidence_intervals = {
-                    "95%": (float(percentiles[0]), float(percentiles[2])),
-                    "median": float(percentiles[1]),
+                    "95%": (float(lower), float(upper)),
+                    "median": mean_estimate,
                 }
                 
                 return mean_estimate, std_estimate, confidence_intervals
