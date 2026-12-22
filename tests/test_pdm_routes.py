@@ -12,7 +12,7 @@ import pymysql
 class TestPdMRoutes:
     """Test suite for PdM endpoints."""
 
-    def test_get_latest_rul_success(self, client, mock_db):
+    def test_get_latest_rul_success(self, client, auth_headers, mock_db):
         """Test successfully getting latest RUL prediction."""
         mock_cursor = mock_db
         mock_cursor.fetchone.return_value = {
@@ -25,7 +25,7 @@ class TestPdMRoutes:
             mock_conn.cursor.return_value.__enter__.return_value = mock_cursor
             mock_connect.return_value = mock_conn
             
-            response = client.get("/api/predict/rul")
+            response = client.get("/api/predict/rul", headers=auth_headers())
             
             assert response.status_code == 200
             data = json.loads(response.data)
@@ -33,7 +33,7 @@ class TestPdMRoutes:
             assert "recommendations" in data
             assert data["rul_value"] == 45.5
 
-    def test_get_latest_rul_not_found(self, client, mock_db):
+    def test_get_latest_rul_not_found(self, client, auth_headers, mock_db):
         """Test getting RUL when no prediction exists."""
         mock_cursor = mock_db
         mock_cursor.fetchone.return_value = None
@@ -43,16 +43,16 @@ class TestPdMRoutes:
             mock_conn.cursor.return_value.__enter__.return_value = mock_cursor
             mock_connect.return_value = mock_conn
             
-            response = client.get("/api/predict/rul")
+            response = client.get("/api/predict/rul", headers=auth_headers())
             
             assert response.status_code == 404
 
-    def test_get_latest_rul_db_error(self, client):
+    def test_get_latest_rul_db_error(self, client, auth_headers):
         """Test handling database errors."""
         with patch("pymysql.connect") as mock_connect:
             mock_connect.side_effect = pymysql.Error("Connection failed")
             
-            response = client.get("/api/predict/rul")
+            response = client.get("/api/predict/rul", headers=auth_headers())
             
             assert response.status_code == 500
 

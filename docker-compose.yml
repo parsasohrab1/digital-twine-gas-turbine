@@ -189,7 +189,9 @@ services:
         condition: service_completed_successfully
     restart: on-failure
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      # python:3.11-slim has no curl/wget; use the Python stdlib instead so the
+      # healthcheck actually works inside the image.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/', timeout=5)"]
       interval: 30s
       timeout: 10s
       retries: 3

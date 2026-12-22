@@ -34,7 +34,14 @@ const Maintenance = () => {
     }
   
     if (status === 'failed' || !data) {
-      return <Typography color="error" variant="h6">{error || 'No RUL prediction found'}</Typography>;
+      // CHANGED: the slice stores the rejected payload as an object
+      // ({error: "..."}) - render a readable message either way instead of
+      // dumping "[object Object]" into the page.
+      const message =
+        typeof error === 'string' && error
+          ? error
+          : (error && error.error) || 'No RUL prediction found';
+      return <Typography color="error" variant="h6">{message}</Typography>;
     }
 
     return (

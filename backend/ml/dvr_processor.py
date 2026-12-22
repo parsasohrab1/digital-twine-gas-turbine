@@ -51,6 +51,23 @@ class DVRProcessor:
     GRUBBS_TEST_ALPHA: float = 0.05
     GRUBBS_TEST_COLUMN: str = "Temperature_In"
 
+    # Explicit sensor measurements used by the PCA anomaly check. Derived
+    # helper columns (delta_*, rule_* flags, Grubbs_Outlier,
+    # Reconstruction_Error, ...), identifier columns and unrelated auxiliary
+    # fields must never enter the PCA feature space.
+    PCA_FEATURE_COLUMNS: list = [
+        "Pressure_In",
+        "Temperature_In",
+        "Flow_Rate",
+        "Pressure_Out",
+        "Temperature_Out",
+        "Efficiency",
+        "Power_Consumption",
+        "Vibration",
+        "Ambient_Temperature",
+        "Humidity",
+    ]
+
     # --- Adaptive thresholding parameters ---
     ADAPTIVE_THRESHOLD_WINDOW: int = 100
     SENSOR_SPECIFIC_THRESHOLDS: Dict[str, float] = {
@@ -145,13 +162,24 @@ class DVRProcessor:
         Applies PCA-based anomaly detection with adaptive thresholding.
         Uses sensor-specific thresholds and temporal analysis.
         """
-        # Use the filtered vibration data if available, otherwise use raw
-        features = df.select_dtypes(include=np.number).copy()
-        if "Vibration_Filtered" in features.columns:
-            features["Vibration"] = features["Vibration_Filtered"]
-            features = features.drop(columns=["Vibration_Filtered"])
+        # Only the explicitly listed sensor measurements may enter the PCA
+        # feature space (never derived flags, identifiers or helper columns).
+        available = [
+            col for col in self.PCA_FEATURE_COLUMNS if col in df.columns
+        ]
+        if not available:
+            df["Reconstruction_Error"] = np.nan
+            df["Gross_Error"] = False
+            return df
+
+        features = df[available].copy()
+        # Use the filtered vibration signal when it exists
+        if "Vibration" in features.columns and "Vibration_Filtered" in df.columns:
+            features["Vibration"] = df["Vibration_Filtered"]
 
         features = features.dropna()
+        # Drop non-numeric / degenerate entries defensively
+        features = features.apply(pd.to_numeric, errors="coerce").dropna()
 
         if features.empty:
             df["Reconstruction_Error"] = np.nan
@@ -210,14 +238,69 @@ class DVRProcessor:
         return df
 
     def _grubbs_test_recursive(self, data: np.ndarray, alpha: float) -> np.ndarray:
-        # Helper function for Grubbs' test logic (can be made private)
-        # This is a simplified example; a full implementation can be more complex.
-        # For simplicity, this refactored version will keep the original logic.
-        # A more robust version might use a library or a more detailed implementation.
-        data = data.copy()
+        """Recursive Grubbs' outlier test (two-sided).
+
+        Repeatedly applies Grubbs' test to the data: the observation farthest
+        from the mean is flagged when its Grubbs statistic
+
+            G = max_i |x_i - mean| / std
+
+        exceeds the critical value
+
+            G_crit = (N - 1) / sqrt(N) * sqrt(t^2 / (N - 2 + t^2)),
+
+        where t is the (1 - alpha / (2N)) quantile of the t-distribution with
+        N - 2 degrees of freedom. The flagged point is removed and the test is
+        repeated on the remaining data until no further outlier is found or
+        too few points remain.
+
+        Args:
+            data: 1-D array of values without NaN.
+            alpha: Significance level (two-sided).
+
+        Returns:
+            np.ndarray of integer positions (into ``data``) of the flagged
+            outliers, in ascending order.
+        """
+        from scipy import stats
+
+        data = np.asarray(data, dtype=float)
+        n_total = len(data)
+        if n_total < 3:
+            return np.array([], dtype=int)
+
+        # Bookkeeping so positions refer to the original input array.
+        remaining_idx = np.arange(n_total)
+        remaining = data.copy()
         outliers = []
-        # (The original logic from your file is assumed here for brevity)
-        return np.array(outliers, dtype=int)
+
+        while len(remaining) >= 3 and len(outliers) < n_total - 2:
+            n = len(remaining)
+            mean = remaining.mean()
+            std = remaining.std(ddof=1)
+
+            # Constant (or numerically degenerate) data: nothing can be an
+            # outlier; avoid a division by zero.
+            if not np.isfinite(std) or std <= 1e-12:
+                break
+
+            grubbs_stat = np.abs(remaining - mean) / std
+            candidate_pos = int(np.argmax(grubbs_stat))
+            candidate_g = float(grubbs_stat[candidate_pos])
+
+            t_crit = stats.t.ppf(1.0 - alpha / (2.0 * n), df=n - 2)
+            g_crit = ((n - 1) / np.sqrt(n)) * np.sqrt(t_crit**2 / (n - 2 + t_crit**2))
+
+            if candidate_g <= g_crit:
+                break  # No more outliers at this significance level
+
+            outliers.append(int(remaining_idx[candidate_pos]))
+            keep = np.ones(n, dtype=bool)
+            keep[candidate_pos] = False
+            remaining_idx = remaining_idx[keep]
+            remaining = remaining[keep]
+
+        return np.array(sorted(outliers), dtype=int)
 
     # OPTIMIZED: Enhanced WLS with better weight calculation
     def apply_wls_model(

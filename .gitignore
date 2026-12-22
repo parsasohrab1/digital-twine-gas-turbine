@@ -5,9 +5,15 @@ __pycache__/
 venv/
 env/
 
+# Test coverage output (generated, never commit)
+.coverage
+.coverage.*
+htmlcov/
+/frontend/coverage/
+
 # Sensitive Files
+# (.env.example is committed intentionally: placeholders only, no secrets)
 .env
-.env.example
 
 # Node.js
 /node_modules/
@@ -28,3 +34,11 @@ yarn-error.log*
 # OS specific
 .DS_Store
 Thumbs.db
+
+# Downloaded data cache (use data/raw/ for committed data)
+data/uci/
+
+# Large model files (regenerate with validate_trl5.py)
+results/**/*.pkl
+ops/daily-watch/out/*
+!ops/daily-watch/out/.gitkeep

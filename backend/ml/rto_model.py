@@ -2,6 +2,8 @@ import torch
 import torch.nn as nn
 from typing import List
 
+from backend.core.config import RTO_CONSTRAINTS
+
 
 # NEW: A helper function to dynamically create a network from a list of layer sizes
 def create_mlp(
@@ -17,6 +19,46 @@ def create_mlp(
             layers.append(activation())
     layers.append(output_activation)
     return nn.Sequential(*layers)
+
+
+# Single source of truth for the action scale contract:
+#   raw Actor output (tanh) in [-1, 1]
+#   -> normalized action u = (raw + 1) / 2 in [0, 1]      (PPO policy space)
+#   -> physical load factor = LF_MIN + u * (LF_MAX - LF_MIN)  (env/control space)
+# The environment (rto_env.step), the PPO agent (select_action), PyTorch
+# inference and the exported ONNX model all speak "physical load factor" at
+# their boundary, so every consumer gets identical semantics.
+LF_MIN = float(RTO_CONSTRAINTS["LOAD_FACTOR_MIN"])
+LF_MAX = float(RTO_CONSTRAINTS["LOAD_FACTOR_MAX"])
+
+
+def normalized_to_load_factor(u: torch.Tensor) -> torch.Tensor:
+    """Maps a normalized action u in [0, 1] to the physical load factor range."""
+    return LF_MIN + u.clamp(0.0, 1.0) * (LF_MAX - LF_MIN)
+
+
+class RTOActorPolicy(nn.Module):
+    """
+    Deployment policy wrapper around the Actor network.
+
+    Chains the raw Actor (tanh output in [-1, 1]) with the normalization and
+    load-factor mapping so that the module output - and therefore the exported
+    ONNX output - is the physical load factor in [LOAD_FACTOR_MIN,
+    LOAD_FACTOR_MAX]. This guarantees the ONNX model keeps exactly the same
+    output semantics as the PyTorch model.
+    """
+
+    def __init__(self, actor: "Actor"):
+        super().__init__()
+        self.actor = actor
+        self.register_buffer("lf_min", torch.tensor(LF_MIN, dtype=torch.float32))
+        self.register_buffer("lf_max", torch.tensor(LF_MAX, dtype=torch.float32))
+
+    def forward(self, state: torch.Tensor) -> torch.Tensor:
+        raw = self.actor(state)  # tanh, [-1, 1]
+        u = (raw + 1.0) / 2.0  # normalized action, [0, 1]
+        u = u.clamp(0.0, 1.0)
+        return self.lf_min + u * (self.lf_max - self.lf_min)
 
 
 class Actor(nn.Module):

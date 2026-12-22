@@ -3,7 +3,6 @@
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler
-from sklearn.model_selection import train_test_split
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, confusion_matrix
 import joblib
@@ -62,8 +61,17 @@ WINDOW_SIZE = 5
 
 
 def feature_engineering(df: pd.DataFrame) -> pd.DataFrame:
-    """Applies rolling mean and std features."""
+    """Applies rolling mean and std features (leak-free).
 
+    The rolling statistics only use PAST observations:
+    - mean: ``min_periods=1`` so early rows average over the available window.
+    - std:  ``min_periods=2`` (std of a single point is undefined) and the
+      very first row is filled with 0.0.
+
+    No ``bfill`` is used anywhere: backfilling the start of a time series with
+    future values leaks information from the evaluation period into training
+    data.
+    """
     # Check if base columns for rolling window exist
     if "Vibration" not in df.columns or "Power_Consumption" not in df.columns:
         print(
@@ -71,18 +79,27 @@ def feature_engineering(df: pd.DataFrame) -> pd.DataFrame:
         )
         return df
 
-    df["Vibration_roll_mean"] = df["Vibration"].rolling(window=WINDOW_SIZE).mean()
-    df["Power_Consumption_roll_mean"] = (
-        df["Power_Consumption"].rolling(window=WINDOW_SIZE).mean()
+    df["Vibration_roll_mean"] = (
+        df["Vibration"].rolling(window=WINDOW_SIZE, min_periods=1).mean()
     )
-    df["Vibration_roll_std"] = df["Vibration"].rolling(window=WINDOW_SIZE).std()
+    df["Power_Consumption_roll_mean"] = (
+        df["Power_Consumption"].rolling(window=WINDOW_SIZE, min_periods=1).mean()
+    )
+    df["Vibration_roll_std"] = (
+        df["Vibration"].rolling(window=WINDOW_SIZE, min_periods=2).std()
+    )
     df["Power_Consumption_roll_std"] = (
-        df["Power_Consumption"].rolling(window=WINDOW_SIZE).std()
+        df["Power_Consumption"].rolling(window=WINDOW_SIZE, min_periods=2).std()
     )
 
-    # Fill NaN values created by the rolling window operation
-    df.bfill(inplace=True)
-    df.ffill(inplace=True)
+    # Leak-free completion of the engineered columns only (never backfill).
+    engineered = [
+        "Vibration_roll_mean",
+        "Power_Consumption_roll_mean",
+        "Vibration_roll_std",
+        "Power_Consumption_roll_std",
+    ]
+    df[engineered] = df[engineered].fillna(0.0)
 
     return df
 
@@ -121,14 +138,21 @@ def train_rtm_model():
     # Map "Normal" to 1 and all others (Anomaly/Failure) to -1
     y = df["Status"].apply(lambda x: 1 if x == "Normal" else -1)
 
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
-    )
+    # TEMPORAL split for time-series data: the model must be trained on the
+    # past and evaluated on the future. A shuffled/stratified random split
+    # would leak future information into training (rows here are in time
+    # order). Preprocessing is fitted on the training portion only.
+    split_idx = int(len(X) * 0.8)
+    X_train, X_test = X.iloc[:split_idx], X.iloc[split_idx:]
+    y_train, y_test = y.iloc[:split_idx], y.iloc[split_idx:]
 
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_test)
-    print("✅ Data split and scaled successfully.")
+    print(
+        f"✅ Temporal split: {len(X_train)} train rows (past) / "
+        f"{len(X_test)} test rows (future); scaler fitted on train only."
+    )
 
     # --- 4. Train New RandomForest Model ---
     print("\n--- Training New RandomForest Model ---")

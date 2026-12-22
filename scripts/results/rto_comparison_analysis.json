@@ -1,0 +1,211 @@
+{
+  "source": "scripts/results/rto_comparison.json",
+  "protocol": {
+    "training_seeds": [
+      42,
+      43,
+      44
+    ],
+    "eval_seeds": [
+      42,
+      43,
+      44
+    ],
+    "budget": "identical for both configs: 20 epochs x 1024 steps, [64,64] MLP, 30k-row sample",
+    "eval_protocol": "deterministic policy, 600-row held-out split, fixed eval seeds",
+    "note": "evaluation reward uses the SAME (corrected) reward function for both policies, so rewards are comparable; training reward weights differ by design (that is the ablation)"
+  },
+  "per_seed": {
+    "baseline_old_config": [
+      {
+        "train_seed": 42,
+        "mean_eval_reward": 275.2711,
+        "mae_vs_oracle_lf": 0.43667,
+        "rmse_vs_oracle_lf": 0.43676,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.62,
+        "proposed_lf_max": 0.6567,
+        "train_runtime_sec": 113.4
+      },
+      {
+        "train_seed": 43,
+        "mean_eval_reward": 48.1065,
+        "mae_vs_oracle_lf": 0.36042,
+        "rmse_vs_oracle_lf": 0.36053,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.5439,
+        "proposed_lf_max": 0.5784,
+        "train_runtime_sec": 110.5
+      },
+      {
+        "train_seed": 44,
+        "mean_eval_reward": 135.3719,
+        "mae_vs_oracle_lf": 0.38905,
+        "rmse_vs_oracle_lf": 0.38908,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.579,
+        "proposed_lf_max": 0.6021,
+        "train_runtime_sec": 115.3
+      }
+    ],
+    "optimized_new_config": [
+      {
+        "train_seed": 42,
+        "mean_eval_reward": 274.5492,
+        "mae_vs_oracle_lf": 0.43643,
+        "rmse_vs_oracle_lf": 0.43652,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.6198,
+        "proposed_lf_max": 0.6563,
+        "train_runtime_sec": 120.7
+      },
+      {
+        "train_seed": 43,
+        "mean_eval_reward": 55.9873,
+        "mae_vs_oracle_lf": 0.36301,
+        "rmse_vs_oracle_lf": 0.36313,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.5469,
+        "proposed_lf_max": 0.5808,
+        "train_runtime_sec": 108.6
+      },
+      {
+        "train_seed": 44,
+        "mean_eval_reward": 154.8811,
+        "mae_vs_oracle_lf": 0.39594,
+        "rmse_vs_oracle_lf": 0.39598,
+        "constraint_violations": 0,
+        "e_stops": 0,
+        "proposed_lf_min": 0.5842,
+        "proposed_lf_max": 0.6096,
+        "train_runtime_sec": 121.9
+      }
+    ]
+  },
+  "statistics": {
+    "baseline_old_config": {
+      "reward": {
+        "values": [
+          275.2711,
+          48.1065,
+          135.3719
+        ],
+        "mean": 152.9165,
+        "std": 93.56566,
+        "n": 3
+      },
+      "mae_vs_oracle": {
+        "values": [
+          0.43667,
+          0.36042,
+          0.38905
+        ],
+        "mean": 0.39538,
+        "std": 0.03145,
+        "n": 3
+      },
+      "violations": {
+        "values": [
+          0,
+          0,
+          0
+        ],
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 3
+      }
+    },
+    "optimized_new_config": {
+      "reward": {
+        "values": [
+          274.5492,
+          55.9873,
+          154.8811
+        ],
+        "mean": 161.80587,
+        "std": 89.36178,
+        "n": 3
+      },
+      "mae_vs_oracle": {
+        "values": [
+          0.43643,
+          0.36301,
+          0.39594
+        ],
+        "mean": 0.39846,
+        "std": 0.03003,
+        "n": 3
+      },
+      "violations": {
+        "values": [
+          0,
+          0,
+          0
+        ],
+        "mean": 0.0,
+        "std": 0.0,
+        "n": 3
+      }
+    }
+  },
+  "mae_investigation": {
+    "baseline_mean_mae": 0.39538,
+    "optimized_mean_mae": 0.39846,
+    "delta": 0.00308,
+    "verdict": "optimized model is WORSE on MAE",
+    "per_seed_mae": [
+      {
+        "seed": 42,
+        "baseline": 0.43667,
+        "optimized": 0.43643
+      },
+      {
+        "seed": 43,
+        "baseline": 0.36042,
+        "optimized": 0.36301
+      },
+      {
+        "seed": 44,
+        "baseline": 0.38905,
+        "optimized": 0.39594
+      }
+    ],
+    "seedwise_mae_wins": "1/3",
+    "interpretation": "Both policies propose load factors in a narrow band (0.54-0.66) while the oracle optimum is at the 0.20 boundary for this linear-dynamics env; the MAE difference (~0.003) reflects how far each policy sits from that boundary and is small compared with the between-seed spread (~0.04-0.08). It is nonetheless a NEGATIVE signal for the optimized config and counts against adoption."
+  },
+  "stability": {
+    "baseline_reward": {
+      "std_across_train_seeds": 93.56566,
+      "coefficient_of_variation": 0.6119
+    },
+    "optimized_reward": {
+      "std_across_train_seeds": 89.36178,
+      "coefficient_of_variation": 0.5523
+    },
+    "note": "evaluation itself is fully deterministic (std across eval seeds = 0.0 for every run); the spread that matters is across TRAINING seeds"
+  },
+  "acceptance_criteria_preregistered": {
+    "C1_parity": "PyTorch vs ONNX max abs output diff < 1e-5 on 500 fixed states",
+    "C2_lf_envelope": "100% of proposed load factors finite and inside [0.20, 0.95]",
+    "C3_safety": "0 vibration/power/efficiency violations and 0 E-stops on the eval split",
+    "C4_performance": "mean eval reward >= current artifact under the identical protocol",
+    "C5_accuracy": "MAE vs oracle <= current artifact MAE + 0.005",
+    "decision_rule": "adopt candidate ONLY if all criteria pass; otherwise keep the current artifact"
+  },
+  "conclusion": {
+    "reward_delta": 8.8894,
+    "mae_delta": 0.00308,
+    "violations_equal": true,
+    "seedwise_reward_wins": "2/3",
+    "reward_difference_outside_seed_noise": false,
+    "all_criteria_favor_optimized": false,
+    "definitive_improvement": false,
+    "statement": "NO definitive model improvement is claimed. The optimized reward configuration is slightly better on mean eval reward (+8.8894) and equal on constraint violations, but WORSE on MAE vs oracle (+0.00308) and the reward difference is far smaller than the between-seed standard deviation (89.36178). Per the keep-previous-model rule and the pre-registered criteria, the current production artifact is KEPT; any candidate must pass C1-C5 before adoption.",
+    "action": "keep artifacts/best_ppo_actor.onnx unchanged; evaluate candidate under C1-C5 when training completes"
+  }
+}

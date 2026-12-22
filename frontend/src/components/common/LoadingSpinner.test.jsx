@@ -5,16 +5,17 @@ import LoadingSpinner from './LoadingSpinner';
 describe('LoadingSpinner Component', () => {
   it('renders loading spinner', () => {
     render(<LoadingSpinner />);
-    
-    // Check if spinner element is present
-    const spinner = screen.getByRole('progressbar', { hidden: true });
+
+    // The component renders a MUI CircularProgress spinner
+    const spinner = screen.getByRole('progressbar');
     expect(spinner).toBeInTheDocument();
   });
 
-  it('renders with custom message', () => {
-    render(<LoadingSpinner message="Loading data..." />);
-    
-    expect(screen.getByText('Loading data...')).toBeInTheDocument();
+  it('renders centered inside a container box', () => {
+    const { container } = render(<LoadingSpinner />);
+    // The Box wrapper must contain the spinner
+    expect(
+      container.querySelector('div')?.querySelector('.MuiCircularProgress-root')
+    ).not.toBeNull();
   });
 });
-

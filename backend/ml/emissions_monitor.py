@@ -1,0 +1,247 @@
+"""
+TRL5 Validated Emissions Monitoring Module
+
+This module provides TEY (Turbine Energy Yield), NOx, and CO emissions prediction
+for gas turbines, validated on real UCI data with chronological train/test splits.
+
+Scope: Energy and emissions regression monitoring only. 
+NOT validated: fault detection, RUL prediction, or control optimization.
+"""
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from typing import Dict, Tuple, Optional
+import pickle
+import json
+from pathlib import Path
+
+
+class EmissionsMonitor:
+    """
+    Digital twin emissions monitoring component.
+    
+    Predicts:
+    - TEY (Turbine Energy Yield, MW)
+    - NOx emissions (mg/m³)
+    - CO emissions (mg/m³)
+    
+    Validated on UCI Gas Turbine CO and NOx Emission dataset with 
+    chronological 60/40 train/test split.
+    """
+    
+    def __init__(self):
+        self.models = {}
+        self.scalers = {}
+        self.feature_names = None
+        self.target_names = ['TEY', 'NOX', 'CO']
+        self.metadata = {
+            'trl_level': 5,
+            'validation_dataset': 'UCI Gas Turbine CO and NOx Emission',
+            'validation_records': None,
+            'train_test_split': 'chronological 60/40',
+            'trained': False
+        }
+    
+    def train(self, X: pd.DataFrame, y: pd.DataFrame, 
+              model_type: str = 'random_forest',
+              n_estimators: int = 100,
+              max_depth: Optional[int] = None,
+              random_state: int = 42) -> Dict[str, float]:
+        """
+        Train emissions prediction models.
+        
+        Args:
+            X: Features (AT, AP, AH, AFDP, GTEP, TIT, TAT, TEY, CDP, CO, NOX)
+            y: Targets (TEY, NOX, CO)
+            model_type: 'random_forest' or 'gradient_boosting'
+            n_estimators: Number of trees
+            max_depth: Maximum tree depth (None = unlimited)
+            random_state: Random seed for reproducibility
+            
+        Returns:
+            Dictionary with training metrics for each target
+        """
+        self.feature_names = list(X.columns)
+        training_metrics = {}
+        
+        for target in self.target_names:
+            if target not in y.columns:
+                raise ValueError(f"Target {target} not found in training data")
+            
+            # Scale features
+            scaler = StandardScaler()
+            X_scaled = scaler.fit_transform(X)
+            
+            # Train model
+            if model_type == 'random_forest':
+                model = RandomForestRegressor(
+                    n_estimators=n_estimators,
+                    max_depth=max_depth,
+                    random_state=random_state,
+                    n_jobs=-1
+                )
+            elif model_type == 'gradient_boosting':
+                model = GradientBoostingRegressor(
+                    n_estimators=n_estimators,
+                    max_depth=max_depth if max_depth else 3,
+                    random_state=random_state
+                )
+            else:
+                raise ValueError(f"Unknown model_type: {model_type}")
+            
+            model.fit(X_scaled, y[target])
+            
+            # Store model and scaler
+            self.models[target] = model
+            self.scalers[target] = scaler
+            
+            # Compute training metrics
+            y_pred_train = model.predict(X_scaled)
+            training_metrics[target] = {
+                'mae': float(mean_absolute_error(y[target], y_pred_train)),
+                'rmse': float(np.sqrt(mean_squared_error(y[target], y_pred_train))),
+                'r2': float(r2_score(y[target], y_pred_train))
+            }
+        
+        self.metadata['trained'] = True
+        self.metadata['model_type'] = model_type
+        self.metadata['n_estimators'] = n_estimators
+        self.metadata['max_depth'] = max_depth
+        
+        return training_metrics
+    
+    def predict(self, X: pd.DataFrame) -> pd.DataFrame:
+        """
+        Predict emissions for new data.
+        
+        Args:
+            X: Features matching training feature names
+            
+        Returns:
+            DataFrame with predictions for TEY, NOX, CO
+        """
+        if not self.metadata['trained']:
+            raise RuntimeError("Model not trained. Call train() first.")
+        
+        predictions = {}
+        for target in self.target_names:
+            X_scaled = self.scalers[target].transform(X[self.feature_names])
+            predictions[target] = self.models[target].predict(X_scaled)
+        
+        return pd.DataFrame(predictions, index=X.index)
+    
+    def evaluate(self, X: pd.DataFrame, y: pd.DataFrame) -> Dict[str, Dict[str, float]]:
+        """
+        Evaluate model performance on test data.
+        
+        Args:
+            X: Test features
+            y: Test targets (TEY, NOX, CO)
+            
+        Returns:
+            Dictionary with metrics (MAE, RMSE, R²) for each target
+        """
+        y_pred = self.predict(X)
+        metrics = {}
+        
+        for target in self.target_names:
+            metrics[target] = {
+                'mae': float(mean_absolute_error(y[target], y_pred[target])),
+                'rmse': float(np.sqrt(mean_squared_error(y[target], y_pred[target]))),
+                'r2': float(r2_score(y[target], y_pred[target])),
+                'mean_true': float(y[target].mean()),
+                'std_true': float(y[target].std())
+            }
+        
+        return metrics
+    
+    def get_feature_importance(self, target: str = 'TEY', top_n: int = 10) -> pd.DataFrame:
+        """
+        Get feature importance for a specific target.
+        
+        Args:
+            target: Target variable name
+            top_n: Number of top features to return
+            
+        Returns:
+            DataFrame with feature names and importance scores
+        """
+        if target not in self.models:
+            raise ValueError(f"Model for {target} not found")
+        
+        if not hasattr(self.models[target], 'feature_importances_'):
+            raise ValueError("Model does not support feature importance")
+        
+        importance = pd.DataFrame({
+            'feature': self.feature_names,
+            'importance': self.models[target].feature_importances_
+        }).sort_values('importance', ascending=False)
+        
+        return importance.head(top_n)
+    
+    def save(self, filepath: str):
+        """Save trained model to disk."""
+        save_data = {
+            'models': self.models,
+            'scalers': self.scalers,
+            'feature_names': self.feature_names,
+            'target_names': self.target_names,
+            'metadata': self.metadata
+        }
+        
+        Path(filepath).parent.mkdir(parents=True, exist_ok=True)
+        with open(filepath, 'wb') as f:
+            pickle.dump(save_data, f)
+    
+    @classmethod
+    def load(cls, filepath: str) -> 'EmissionsMonitor':
+        """Load trained model from disk."""
+        with open(filepath, 'rb') as f:
+            save_data = pickle.load(f)
+        
+        monitor = cls()
+        monitor.models = save_data['models']
+        monitor.scalers = save_data['scalers']
+        monitor.feature_names = save_data['feature_names']
+        monitor.target_names = save_data['target_names']
+        monitor.metadata = save_data['metadata']
+        
+        return monitor
+
+
+class SimpleBaselinePredictor:
+    """Simple baseline predictor (mean/median) for comparison."""
+    
+    def __init__(self, strategy='mean'):
+        self.strategy = strategy
+        self.predictions = {}
+        
+    def fit(self, y: pd.DataFrame):
+        """Fit baseline predictor on training data."""
+        for col in y.columns:
+            if self.strategy == 'mean':
+                self.predictions[col] = y[col].mean()
+            elif self.strategy == 'median':
+                self.predictions[col] = y[col].median()
+            else:
+                raise ValueError(f"Unknown strategy: {self.strategy}")
+    
+    def predict(self, n: int, columns: list) -> pd.DataFrame:
+        """Predict constant values."""
+        return pd.DataFrame({
+            col: [self.predictions[col]] * n for col in columns
+        })
+    
+    def evaluate(self, y: pd.DataFrame) -> Dict[str, Dict[str, float]]:
+        """Evaluate baseline on test data."""
+        metrics = {}
+        for col in y.columns:
+            pred = np.full(len(y), self.predictions[col])
+            metrics[col] = {
+                'mae': float(mean_absolute_error(y[col], pred)),
+                'rmse': float(np.sqrt(mean_squared_error(y[col], pred))),
+                'r2': float(r2_score(y[col], pred))
+            }
+        return metrics

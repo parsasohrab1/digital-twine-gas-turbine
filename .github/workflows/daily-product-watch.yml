@@ -1,0 +1,57 @@
+name: Daily Product Watch
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # 05:00 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  daily-watch:
+    name: Smoke, audit, competitor watch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install lightweight tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install flake8 pytest
+          # Optional audit tool; ignore failure if resolver conflicts
+          pip install pip-audit || true
+          if [ -f requirements.txt ]; then pip install -r requirements.txt || true; fi
+          if [ -f requirements-dev.txt ]; then pip install -r requirements-dev.txt || true; fi
+
+      - name: Ensure daily-watch label exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create daily-watch --description "Automated daily product watch reports" --color "0E7C86" || true
+
+      - name: Run daily watch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python ops/daily-watch/run_daily_watch.py
+
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-product-watch-report
+          path: |
+            ops/daily-watch/out/
+            ops/daily-watch/maturity-scorecard.md
+          if-no-files-found: warn
+          retention-days: 30
