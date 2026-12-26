@@ -1,0 +1,266 @@
+{
+  "status": "PASSED",
+  "thresholds": {
+    "minimum_r2": 0.5,
+    "maximum_wape_pct": 30.0,
+    "maximum_mase": 1.0,
+    "maximum_rmsse": 1.0,
+    "rmse_must_beat_median_baseline": true,
+    "walk_forward_folds": 3
+  },
+  "targets": {
+    "TEY": {
+      "status": "PASSED",
+      "selected_model": "ridge_covariate_weighted",
+      "candidate_count": 12,
+      "kpi_count": 33,
+      "holdout_samples": 14691,
+      "holdout": {
+        "mae": 2.6277857490520202,
+        "rmse": 2.8351135735451476,
+        "r2": 0.9649036388142576,
+        "wape_pct": 1.9652842734544844,
+        "mase": 0.612611090137329,
+        "rmsse": 0.3280025549878581
+      },
+      "checks": {
+        "all_expected_candidates_evaluated": true,
+        "all_candidates_have_three_folds": true,
+        "all_candidate_rmse_finite": true,
+        "all_required_kpis_present": true,
+        "all_required_numeric_kpis_finite": true,
+        "r2_above_0_50": true,
+        "wape_below_30_pct": true,
+        "mase_below_naive": true,
+        "rmsse_below_naive": true,
+        "rmse_beats_median_baseline": true
+      },
+      "missing_kpis": []
+    },
+    "NOX": {
+      "status": "PASSED",
+      "selected_model": "ridge",
+      "candidate_count": 12,
+      "kpi_count": 33,
+      "holdout_samples": 14691,
+      "holdout": {
+        "mae": 2.710575735234694,
+        "rmse": 4.90926050129889,
+        "r2": 0.7856743669882645,
+        "wape_pct": 4.509829335934354,
+        "mase": 0.9038886054261716,
+        "rmsse": 0.8868031153396658
+      },
+      "checks": {
+        "all_expected_candidates_evaluated": true,
+        "all_candidates_have_three_folds": true,
+        "all_candidate_rmse_finite": true,
+        "all_required_kpis_present": true,
+        "all_required_numeric_kpis_finite": true,
+        "r2_above_0_50": true,
+        "wape_below_30_pct": true,
+        "mase_below_naive": true,
+        "rmsse_below_naive": true,
+        "rmse_beats_median_baseline": true
+      },
+      "missing_kpis": []
+    },
+    "CO": {
+      "status": "PASSED",
+      "selected_model": "random_forest_covariate_weighted",
+      "candidate_count": 12,
+      "kpi_count": 33,
+      "holdout_samples": 14691,
+      "holdout": {
+        "mae": 0.6767001347387026,
+        "rmse": 1.2772558466185198,
+        "r2": 0.6573635623109666,
+        "wape_pct": 26.01727721440937,
+        "mase": 0.9847094226290279,
+        "rmsse": 0.650328639269134
+      },
+      "checks": {
+        "all_expected_candidates_evaluated": true,
+        "all_candidates_have_three_folds": true,
+        "all_candidate_rmse_finite": true,
+        "all_required_kpis_present": true,
+        "all_required_numeric_kpis_finite": true,
+        "r2_above_0_50": true,
+        "wape_below_30_pct": true,
+        "mase_below_naive": true,
+        "rmsse_below_naive": true,
+        "rmse_beats_median_baseline": true
+      },
+      "missing_kpis": []
+    }
+  },
+  "subsystems": {
+    "RTM": {
+      "status": "PASSED",
+      "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+      "metrics": {
+        "accuracy": 0.99145,
+        "balanced_accuracy": 0.9917701716268448,
+        "anomaly_precision": 0.9955837013582202,
+        "anomaly_recall": 0.9902204541687386,
+        "anomaly_f1": 0.9928948352515893,
+        "normal_precision": 0.9852481560195024,
+        "normal_recall": 0.9933198890849508,
+        "roc_auc_anomaly": 0.9991301517813692,
+        "pr_auc_anomaly": 0.9994869594281728,
+        "tn": 11948,
+        "fp": 118,
+        "fn": 53,
+        "tp": 7881
+      },
+      "checks": {
+        "temporal_holdout": true,
+        "balanced_accuracy_at_least_0_70": true,
+        "anomaly_recall_at_least_0_70": true,
+        "anomaly_f1_at_least_0_70": true,
+        "roc_auc_at_least_0_90": true
+      }
+    },
+    "RUL_CMAPSS": {
+      "status": "PASSED",
+      "dataset_provenance": "physics-based simulated run-to-failure engine trajectories; not field telemetry",
+      "sets": {
+        "FD001": {
+          "status": "PASSED",
+          "selected_model": "random_forest",
+          "official_test": {
+            "mae": 12.474460280207655,
+            "rmse": 17.78211258643778,
+            "r2": 0.8030948829609237,
+            "within_20_cycles_pct": 79.0,
+            "phm_asymmetric_score": 630.9788463796078
+          },
+          "checks": {
+            "three_algorithms_evaluated": true,
+            "validation_metrics_finite": true,
+            "r2_above_0_75": true,
+            "mae_below_15_cycles": true,
+            "within_20_cycles_above_70pct": true,
+            "phm_score_finite": true
+          }
+        },
+        "FD002": {
+          "status": "PASSED",
+          "selected_model": "random_forest",
+          "official_test": {
+            "mae": 12.859382987958286,
+            "rmse": 17.075852565139762,
+            "r2": 0.8418550064410388,
+            "within_20_cycles_pct": 75.67567567567568,
+            "phm_asymmetric_score": 1295.199653966769
+          },
+          "checks": {
+            "three_algorithms_evaluated": true,
+            "validation_metrics_finite": true,
+            "r2_above_0_75": true,
+            "mae_below_15_cycles": true,
+            "within_20_cycles_above_70pct": true,
+            "phm_score_finite": true
+          }
+        },
+        "FD003": {
+          "status": "PASSED",
+          "selected_model": "hist_gradient_boosting",
+          "official_test": {
+            "mae": 12.053013555444224,
+            "rmse": 16.295814277335896,
+            "r2": 0.8268861735562126,
+            "within_20_cycles_pct": 79.0,
+            "phm_asymmetric_score": 501.1679611638356
+          },
+          "checks": {
+            "three_algorithms_evaluated": true,
+            "validation_metrics_finite": true,
+            "r2_above_0_75": true,
+            "mae_below_15_cycles": true,
+            "within_20_cycles_above_70pct": true,
+            "phm_score_finite": true
+          }
+        },
+        "FD004": {
+          "status": "PASSED",
+          "selected_model": "hist_gradient_boosting",
+          "official_test": {
+            "mae": 13.462877504792328,
+            "rmse": 18.056874160996543,
+            "r2": 0.8235063537431735,
+            "within_20_cycles_pct": 76.20967741935483,
+            "phm_asymmetric_score": 1586.020128828986
+          },
+          "checks": {
+            "three_algorithms_evaluated": true,
+            "validation_metrics_finite": true,
+            "r2_above_0_75": true,
+            "mae_below_15_cycles": true,
+            "within_20_cycles_above_70pct": true,
+            "phm_score_finite": true
+          }
+        }
+      }
+    },
+    "RTO_MODEL_BASED": {
+      "status": "PASSED",
+      "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+      "dynamics_holdout_metrics": {
+        "Efficiency": {
+          "mae": 0.004019722790907223,
+          "rmse": 0.005028787916542303,
+          "r2": 0.8872221652324301
+        },
+        "Power_Consumption": {
+          "mae": 82.08626037920669,
+          "rmse": 103.30397328599523,
+          "r2": 0.8943889911446712
+        },
+        "Vibration": {
+          "mae": 0.04216571495692737,
+          "rmse": 0.05265873091235363,
+          "r2": 0.9416423168992766
+        }
+      },
+      "model_based_grid_optimizer": {
+        "mean_reward_per_step": 1.2754098371057965,
+        "load_factor_min": 0.7050000000000001,
+        "load_factor_max": 0.95,
+        "load_factor_mean": 0.8919333333333332,
+        "mean_predicted_constraint_violations": {
+          "vibration": 0,
+          "power": 0,
+          "efficiency": 0
+        },
+        "e_stops": 0
+      },
+      "shipped_ppo_artifact": {
+        "mean_reward_per_step": 1.253313552329612,
+        "load_factor_min": 0.5358911126852035,
+        "load_factor_max": 0.5753411000434425,
+        "load_factor_mean": 0.5562253771234827,
+        "mae_vs_grid_optimizer": 0.3357079562098506,
+        "mean_predicted_constraint_violations": {
+          "vibration": 0,
+          "power": 0,
+          "efficiency": 0
+        },
+        "e_stops": 0
+      },
+      "checks": {
+        "all_dynamics_r2_above_0_50": true,
+        "grid_optimizer_action_envelope": true,
+        "grid_optimizer_zero_predicted_violations": true,
+        "grid_optimizer_reward_beats_ppo": true,
+        "ppo_action_envelope": true,
+        "all_dynamics_metrics_finite": true
+      }
+    },
+    "RTO_PPO_REPLACEMENT": {
+      "status": "NOT_ADOPTED",
+      "reason": "NO definitive model improvement is claimed. The optimized reward configuration is slightly better on mean eval reward (+8.8894) and equal on constraint violations, but WORSE on MAE vs oracle (+0.00308) and the reward difference is far smaller than the between-seed standard deviation (89.36178). Per the keep-previous-model rule and the pre-registered criteria, the current production artifact is KEPT; any candidate must pass C1-C5 before adoption.",
+      "production_artifact_preserved": true
+    }
+  }
+}

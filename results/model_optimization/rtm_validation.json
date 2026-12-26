@@ -1,0 +1,29 @@
+{
+  "dataset": "datasets/MASTER_DATASET.csv",
+  "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+  "split": {
+    "method": "chronological 80/20, no shuffle",
+    "train_rows": 80000,
+    "test_rows": 20000
+  },
+  "classes": {
+    "-1": "Anomaly (Imbalance or Fault)",
+    "1": "Normal"
+  },
+  "metrics": {
+    "accuracy": 0.99145,
+    "balanced_accuracy": 0.9917701716268448,
+    "anomaly_precision": 0.9955837013582202,
+    "anomaly_recall": 0.9902204541687386,
+    "anomaly_f1": 0.9928948352515893,
+    "normal_precision": 0.9852481560195024,
+    "normal_recall": 0.9933198890849508,
+    "roc_auc_anomaly": 0.9991301517813692,
+    "pr_auc_anomaly": 0.9994869594281728,
+    "tn": 11948,
+    "fp": 118,
+    "fn": 53,
+    "tp": 7881
+  },
+  "status": "PASSED"
+}

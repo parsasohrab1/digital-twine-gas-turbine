@@ -134,7 +134,20 @@ class EmissionsMonitor:
         
         predictions = {}
         for target in self.target_names:
-            values = X[self.feature_names].to_numpy(dtype=float)
+            target_features = (
+                self.feature_names.get(target, [])
+                if isinstance(self.feature_names, dict)
+                else self.feature_names
+            )
+            input_frame = X.copy()
+            missing_features = [name for name in target_features if name not in input_frame.columns]
+            if missing_features == ["TEY"] and "TEY" in predictions:
+                input_frame["TEY"] = predictions["TEY"]
+            elif missing_features:
+                raise ValueError(
+                    f"Missing required features for {target}: {missing_features}"
+                )
+            values = input_frame[target_features].to_numpy(dtype=float)
             imputer = self.imputers.get(target)
             if imputer is not None:
                 values = imputer.transform(values)
@@ -168,6 +181,9 @@ class EmissionsMonitor:
             relative_floor = max(float(np.median(np.abs(actual))) * 0.01, 1e-8)
             relative_error = absolute_error / np.maximum(np.abs(actual), relative_floor)
             corr = float(np.corrcoef(actual, predicted)[0, 1]) if len(actual) > 1 and np.std(actual) > 0 and np.std(predicted) > 0 else 0.0
+            naive_scale = self.metadata.get('naive_scale', {}).get(target, {})
+            mae_scale = float(naive_scale.get('mae_scale', 0.0) or 0.0)
+            mse_scale = float(naive_scale.get('mse_scale', 0.0) or 0.0)
             metrics[target] = {
                 'mae': float(mean_absolute_error(actual, predicted)),
                 'mse': float(mean_squared_error(actual, predicted)),
@@ -193,8 +209,17 @@ class EmissionsMonitor:
                 'accuracy_within_5pct': float(np.mean(relative_error <= 0.05) * 100.0),
                 'accuracy_within_10pct': float(np.mean(relative_error <= 0.10) * 100.0),
                 'rmsle': float(np.sqrt(np.mean((np.log1p(predicted) - np.log1p(actual)) ** 2))) if np.all(actual >= 0) and np.all(predicted >= 0) else None,
+                'mase': float(np.mean(absolute_error) / max(mae_scale, 1e-8)) if mae_scale > 0 else None,
+                'rmsse': float(np.sqrt(np.mean(error ** 2) / max(mse_scale, 1e-8))) if mse_scale > 0 else None,
+                'median_ape_pct': float(np.median(relative_error) * 100.0),
+                'p99_absolute_error': float(np.percentile(absolute_error, 99)),
+                'bias_pct_of_mean': float(np.mean(error) / max(abs(float(np.mean(actual))), 1e-8) * 100.0),
+                'residual_q25': float(np.percentile(error, 25)),
+                'residual_q75': float(np.percentile(error, 75)),
+                'accuracy_within_20pct': float(np.mean(relative_error <= 0.20) * 100.0),
                 'mean_true': float(np.mean(actual)),
                 'std_true': float(np.std(actual, ddof=1)),
+                'n_samples': int(len(actual)),
             }
         
         return metrics
@@ -213,12 +238,23 @@ class EmissionsMonitor:
         if target not in self.models:
             raise ValueError(f"Model for {target} not found")
         
-        if not hasattr(self.models[target], 'feature_importances_'):
+        model = self.models[target]
+        importance_model = (
+            model.regressor_
+            if hasattr(model, 'regressor_') and hasattr(model.regressor_, 'feature_importances_')
+            else model
+        )
+        if not hasattr(importance_model, 'feature_importances_'):
             raise ValueError("Model does not support feature importance")
-        
+
+        target_features = (
+            self.feature_names.get(target, [])
+            if isinstance(self.feature_names, dict)
+            else self.feature_names
+        )
         importance = pd.DataFrame({
-            'feature': self.feature_names,
-            'importance': self.models[target].feature_importances_
+            'feature': target_features,
+            'importance': importance_model.feature_importances_
         }).sort_values('importance', ascending=False)
         
         return importance.head(top_n)

@@ -1,0 +1,57 @@
+{
+  "dataset": "datasets\\MASTER_DATASET.csv",
+  "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+  "method": "next-step supervised dynamics + 151-point per-state constrained action grid",
+  "split": "chronological 80/20; 600 held-out next-step observations for policy evaluation",
+  "dynamics_holdout_metrics": {
+    "Efficiency": {
+      "mae": 0.004019722790907223,
+      "rmse": 0.005028787916542303,
+      "r2": 0.8872221652324301
+    },
+    "Power_Consumption": {
+      "mae": 82.08626037920669,
+      "rmse": 103.30397328599523,
+      "r2": 0.8943889911446712
+    },
+    "Vibration": {
+      "mae": 0.04216571495692737,
+      "rmse": 0.05265873091235363,
+      "r2": 0.9416423168992766
+    }
+  },
+  "model_based_grid_optimizer": {
+    "mean_reward_per_step": 1.2754098371057965,
+    "load_factor_min": 0.7050000000000001,
+    "load_factor_max": 0.95,
+    "load_factor_mean": 0.8919333333333332,
+    "mean_predicted_constraint_violations": {
+      "vibration": 0,
+      "power": 0,
+      "efficiency": 0
+    },
+    "e_stops": 0
+  },
+  "shipped_ppo_artifact": {
+    "mean_reward_per_step": 1.253313552329612,
+    "load_factor_min": 0.5358911126852035,
+    "load_factor_max": 0.5753411000434425,
+    "load_factor_mean": 0.5562253771234827,
+    "mae_vs_grid_optimizer": 0.3357079562098506,
+    "mean_predicted_constraint_violations": {
+      "vibration": 0,
+      "power": 0,
+      "efficiency": 0
+    },
+    "e_stops": 0
+  },
+  "checks": {
+    "all_dynamics_r2_above_0_50": true,
+    "grid_optimizer_action_envelope": true,
+    "grid_optimizer_zero_predicted_violations": true,
+    "grid_optimizer_reward_beats_ppo": true,
+    "ppo_action_envelope": true,
+    "all_dynamics_metrics_finite": true
+  },
+  "status": "PASSED"
+}

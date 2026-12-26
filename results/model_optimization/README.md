@@ -1,40 +1,107 @@
-# Real-data model optimization results
+# Model optimization and validation results
 
-Dataset: UCI Gas Turbine CO and NOx Emission, 36,733 valid measured rows (2011–2015).
-Split: 22,039 train / 7,347 validation / 7,347 untouched holdout test. The UCI source has no timestamp field; the split preserves source row order and does not shuffle.
+## Scope and data provenance
 
-| Target | Selected model | MAE | RMSE | R² | RMSE improvement vs train-median baseline |
-|---|---:|---:|---:|---:|---:|
-| TEY | Extra Trees | 1.0690 | 1.6390 | 0.9897 | 89.86% |
-| NOX | Random Forest | 5.9387 | 7.3326 | 0.5537 | 39.62% |
-| CO | Random Forest | 0.9802 | 1.5592 | 0.5136 | 42.86% |
+This report separates measured historical data from simulation benchmarks. A PASS means the declared software acceptance gates passed on the stated dataset; it is not a certification of live-plant performance.
 
-## Expanded KPI catalog
+| Subsystem | Dataset | Provenance | Split / evaluation |
+|---|---|---|---|
+| Emissions (TEY, NOX, CO) | UCI Gas Turbine CO and NOx Emission measurements, DOI: https://doi.org/10.24432/C5159Q | Real historical measurements, 2011-2015; not live telemetry | Chronological development/holdout; 3-fold expanding-window walk-forward CV |
+| RTM | `datasets/MASTER_DATASET.csv` | Generated synthetic project dataset | Chronological 80/20 holdout |
+| RUL | NASA C-MAPSS FD001-FD004 | Physics-based simulated run-to-failure engine trajectories | Official C-MAPSS test sets; validation cutoffs sampled before failure |
+| RTO dynamics | `datasets/MASTER_DATASET.csv` | Generated synthetic project dataset | Chronological 80/20 holdout; 600 held-out states for policy comparison |
 
-The benchmark now reports 25 output fields for each target: 24 performance KPIs plus the sample count:
+The UCI source has no timestamp column, so its supplied row order is retained. The emissions holdout labels were inspected in earlier exploratory iterations; this is a reused holdout, not a pristine blind test. Confirm results against a new independent plant/time period before making production claims.
 
-- **Absolute error:** MAE, MSE, RMSE, median absolute error, maximum absolute error, P90 absolute error, P95 absolute error.
-- **Fit and explained variance:** R², explained variance, Pearson correlation.
-- **Relative/scale-normalized error:** MAPE, SMAPE, WAPE, NRMSE normalized by range, standard deviation and mean, RMSLE, RAE, RRSE.
-- **Residual diagnostics:** mean error bias and residual standard deviation.
-- **Tolerance accuracy:** percentage of predictions within 1%, 5% and 10% relative error. To prevent near-zero targets from exploding the ratio, the denominator floor is 1% of the median absolute target value.
-- **Sample count:** number of evaluated observations.
+## Emissions models
 
-RMSLE is emitted only when both actual and predicted values are non-negative. MAPE is retained for comparability but should not be used alone when targets approach zero. Tolerance accuracy uses the documented denominator floor and should be interpreted alongside MAE/RMSE and physical engineering tolerances.
+After lag/rolling feature generation, 36,727 valid rows remain. The development segment contains 22,036 rows (17,628 fit + 4,408 internal validation); the reused chronological holdout contains 14,691 rows.
 
-## Interpretation
+NOX and CO use one-step-ahead lag and trailing-mean features. Their inference inputs therefore require recent measured emission history. TEY uses the eight turbine sensor features.
 
-- TEY has strong holdout fit: R² 0.9897, Pearson correlation 0.9949, and 99.28% of predictions within the defined 5% tolerance.
-- NOX has moderate fit: R² 0.5537, Pearson correlation 0.7507, and 56.92% within the defined 10% tolerance. More explanatory variables and independent operating regimes are needed.
-- CO remains challenging: R² 0.5136, Pearson correlation 0.8106, and 14.48% within the defined 10% tolerance. Its MAPE/SMAPE are sensitive to low values; inspect absolute errors and WAPE as well.
-- NOX receives a validation-only bias correction because its validation bias exceeded the 40% target-standard-deviation threshold. The holdout test was not used to choose this correction.
-- The published dataset is real historical plant data, not live telemetry from the user's physical turbine.
+| Target | Selected model | MAE | RMSE | R-squared | WAPE | MASE | RMSSE |
+|---|---|---:|---:|---:|---:|---:|---:|
+| TEY | Ridge + covariate weighting | 2.6278 | 2.8351 | 0.9649 | 1.97% | 0.6126 | 0.3280 |
+| NOX | Ridge autoregression | 2.7106 | 4.9093 | 0.7857 | 4.51% | 0.9039 | 0.8868 |
+| CO | Random Forest + covariate weighting | 0.6767 | 1.2773 | 0.6574 | 26.02% | 0.9847 | 0.6503 |
 
-## Files
+Each target evaluates 12 candidate configurations across three expanding-window folds: Random Forest, Extra Trees, HistGradientBoosting, Huber Gradient Boosting, Ridge, and Huber Regression, with covariate-weighted variants where supported.
 
-- `kpi_benchmark.json`: candidate validation metrics, holdout metrics, baselines and calibration details.
-- `holdout_predictions.csv`: actual and predicted holdout values.
-- `training_summary.json`: selected models and result pointers.
-- `../../artifacts/emissions/uci_gas_turbine_regressors.joblib`: deployable model bundle with imputer, scaler and calibration.
+The benchmark reports 33 KPI fields per target: MAE, MSE, RMSE, R-squared, MAPE, SMAPE, median/max absolute error, explained variance, mean error bias, WAPE, normalized RMSE variants, RAE, RRSE, P90/P95/P99 absolute error, residual standard deviation and quantiles, Pearson correlation, tolerance accuracy at 1/5/10/20%, RMSLE, MASE, RMSSE, median APE, bias percentage, and sample count.
 
-Run `python scripts/optimize_real_data_models.py` from the repository root to reproduce.
+MASE and RMSSE use the training segment's one-step naive-difference scale. MAPE is sensitive to near-zero CO values and must not be interpreted alone. CO is close to the MASE threshold (0.9847), so its margin is narrow. NOX has a large maximum absolute error (48.23) despite passing aggregate gates; retain tail-error monitoring.
+
+## RTM classification
+
+The existing RTM classifier was evaluated on a chronological 80/20 split of the synthetic `MASTER_DATASET.csv` data.
+
+| Metric | Holdout result |
+|---|---:|
+| Accuracy | 99.145% |
+| Balanced accuracy | 99.177% |
+| Anomaly precision | 99.558% |
+| Anomaly recall | 99.022% |
+| Anomaly F1 | 99.289% |
+| ROC-AUC (anomaly) | 0.99913 |
+| PR-AUC (anomaly) | 0.99949 |
+
+All declared RTM software gates passed. Because the labels/data are synthetic, these results demonstrate simulation/software validation only, not field anomaly-detection performance.
+
+## RUL: NASA C-MAPSS
+
+Three candidate algorithms were compared per subset. Validation uses deterministic pre-failure cutoffs with nonzero RUL targets; official test metrics are computed on the NASA-provided test sets.
+
+| Subset | Selected model | MAE (cycles) | RMSE (cycles) | R-squared | Within 20 cycles | PHM asymmetric score |
+|---|---|---:|---:|---:|---:|---:|
+| FD001 | Random Forest | 12.47 | 17.78 | 0.8031 | 79.00% | 630.98 |
+| FD002 | Random Forest | 12.86 | 17.08 | 0.8419 | 75.68% | 1295.20 |
+| FD003 | HistGradientBoosting | 12.05 | 16.30 | 0.8269 | 79.00% | 501.17 |
+| FD004 | HistGradientBoosting | 13.46 | 18.06 | 0.8235 | 76.21% | 1586.02 |
+
+All four subsets passed the declared gates: three algorithms evaluated, finite validation metrics, official-test R-squared above 0.75, MAE below 15 cycles, more than 70% within 20 cycles, and finite PHM score. C-MAPSS is simulated engine degradation data, not field telemetry.
+
+## RTO dynamics and constrained policy comparison
+
+Next-step supervised dynamics were trained using 21 features from the synthetic project dataset. The chronological holdout metrics were:
+
+| Target | Selected model | MAE | RMSE | R-squared |
+|---|---|---:|---:|---:|
+| Efficiency | Linear Regression | 0.00402 | 0.00503 | 0.8872 |
+| Power consumption | Extra Trees | 82.09 | 103.30 | 0.8944 |
+| Vibration | Random Forest | 0.04217 | 0.05266 | 0.9416 |
+
+A 151-point constrained load-factor grid was evaluated for each of 600 held-out states. The model-based optimizer achieved mean reward 1.27541 versus 1.25331 for the shipped PPO artifact, with zero predicted constraint violations for both. The grid optimizer selected load factors from 0.705 to 0.95; the shipped PPO output ranged from 0.5359 to 0.5753 and remained within the declared envelope. All RTO software acceptance checks passed.
+
+This comparison is a model-based simulation over synthetic data. It is not a safe operating recommendation and must not be deployed to control physical equipment without independent measured-data validation, engineering review, and hardware-in-the-loop / site acceptance testing. The existing PPO production artifact was preserved; no replacement was adopted based on this synthetic benchmark.
+
+## Acceptance gates
+
+Run `python scripts/validate_model_kpis.py` to regenerate `acceptance_report.json`. The validator checks:
+
+- Emissions: 12 candidates per target, three walk-forward folds, all 33 KPI fields finite/present, R-squared > 0.50, WAPE < 30%, MASE < 1, RMSSE < 1, and RMSE better than the median baseline.
+- RTM: temporal holdout, balanced accuracy >= 0.70, anomaly recall/F1 >= 0.70, and ROC-AUC >= 0.90.
+- RUL: three algorithms per subset, finite validation metrics, official-test R-squared > 0.75, MAE < 15 cycles, more than 70% within 20 cycles, and finite PHM score.
+- RTO: all dynamics R-squared > 0.50, finite metrics, action envelope respected, no predicted constraint violations, and model-based reward above the shipped PPO comparison.
+
+**Latest aggregate acceptance result: PASSED.** This result is scoped to the datasets and thresholds above; it does not imply all subsystems have been validated on live plant data.
+
+## Artifacts and reproduction
+
+- `acceptance_report.json`: aggregate status and per-subsystem checks.
+- `kpi_benchmark.json`, `holdout_predictions.csv`: emissions candidate and holdout results.
+- `training_summary.json`: selected emissions models and artifact references.
+- `rtm_validation.json`: RTM temporal holdout metrics.
+- `rul_cmapss/benchmark.json`: per-subset RUL candidate and official-test metrics.
+- `rto_dynamics_benchmark.json`: RTO dynamics candidate CV and holdout metrics.
+- `rto_dynamics_validation.json`: RTO constrained optimizer comparison.
+- `../../artifacts/emissions/uci_gas_turbine_regressors.joblib`: emissions bundle.
+- `../../artifacts/rul_cmapss/nasa_cmapss_rul_models.joblib`: RUL model bundle.
+- `../../artifacts/rto_dynamics_models.joblib`: RTO dynamics bundle.
+
+Reproduce emissions training: `python scripts/optimize_real_data_models.py`
+
+Reproduce RUL training: first obtain the NASA C-MAPSS dataset from the NASA Prognostics Data Repository and extract its `train_FD*.txt`, `test_FD*.txt`, and `RUL_FD*.txt` files under `data/raw/nasa_cmapss/extracted/`; then run `python scripts/train_rul_cmapss.py`. Raw source data is intentionally not committed.
+
+Reproduce RTO dynamics training: `python scripts/train_rto_dynamics.py`
+
+Run aggregate acceptance: `python scripts/validate_model_kpis.py`
