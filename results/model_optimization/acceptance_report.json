@@ -257,6 +257,52 @@
         "all_dynamics_metrics_finite": true
       }
     },
+    "VIBRATION_TRANSFORMER": {
+      "status": "PASSED",
+      "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+      "selected_model": "hist_gradient_boosting",
+      "holdout": {
+        "mae": 0.0406329445540905,
+        "rmse": 0.050903779995166855,
+        "r2": 0.9454954266548157,
+        "wape_pct": 4.06322218477726,
+        "mase": 0.7048864692689716,
+        "rmsse": 0.7051552258797578,
+        "median_absolute_error": 0.03453874588012695,
+        "p95_absolute_error": 0.0998070329427718,
+        "bias": -0.00038305314956232905,
+        "samples": 19988
+      },
+      "persistence_baseline": {
+        "mae": 0.05740386247634888,
+        "rmse": 0.07205702664386654,
+        "r2": 0.8907841444015503,
+        "wape_pct": 5.74028417468071,
+        "mase": 0.9958226357307337,
+        "rmsse": 0.9981849855571395,
+        "median_absolute_error": 0.04818844795227051,
+        "p95_absolute_error": 0.14143900871276854,
+        "bias": 1.3820929780195002e-05,
+        "samples": 19988
+      },
+      "checks": {
+        "three_temporal_cv_folds": true,
+        "all_candidate_metrics_finite": true,
+        "holdout_metrics_finite": true,
+        "r2_above_0_85": true,
+        "mae_beats_persistence": true,
+        "rmse_beats_persistence": true,
+        "mase_below_naive": true,
+        "rmsse_below_naive": true,
+        "bundle_feature_schema_matches": true,
+        "bundle_window_size_matches": true,
+        "scaler_shape_matches": true,
+        "onnx_input_schema_matches": true,
+        "onnx_single_window_inference_finite": true,
+        "hybrid_model_is_loadable": true,
+        "hybrid_single_window_inference_finite": true
+      }
+    },
     "RTO_PPO_REPLACEMENT": {
       "status": "NOT_ADOPTED",
       "reason": "NO definitive model improvement is claimed. The optimized reward configuration is slightly better on mean eval reward (+8.8894) and equal on constraint violations, but WORSE on MAE vs oracle (+0.00308) and the reward difference is far smaller than the between-seed standard deviation (89.36178). Per the keep-previous-model rule and the pre-registered criteria, the current production artifact is KEPT; any candidate must pass C1-C5 before adoption.",

@@ -13,6 +13,7 @@ from influxdb_client.client.write_api import SYNCHRONOUS
 from dotenv import load_dotenv
 import json
 from backend.core import config
+from backend.ml.vibration_predictor import VibrationPredictor
 from datetime import datetime  # ADDED datetime for timestamping
 
 # --- Setup Logging and Load Env ---
@@ -121,6 +122,50 @@ def log_rul_to_influxdb(rul_value: float):
         logger.error(f"❌ Failed to log RUL to InfluxDB: {e}")
 
 
+def log_vibration_to_influxdb(result: dict):
+    """Persist the one-step vibration forecast and its observed comparison."""
+    with InfluxDBClient(
+        url=INFLUXDB_CONFIG["url"],
+        token=INFLUXDB_CONFIG["token"],
+        org=INFLUXDB_CONFIG["org"],
+    ) as client:
+        write_api = client.write_api(write_options=SYNCHRONOUS)
+        point = (
+            Point("vibration_predictions_logs")
+            .tag("model_version", "farid-transformer-hybrid-v1")
+            .field("predicted_vibration", float(result["predicted_vibration"]))
+            .field("actual_vibration", float(result["actual_vibration"]))
+            .field("absolute_error", float(result["absolute_error"]))
+            .time(datetime.utcnow())
+        )
+        write_api.write(bucket=INFLUXDB_CONFIG["bucket"], record=point)
+    logger.info("Vibration forecast logged: predicted=%.5f actual=%.5f MAE=%.5f",
+                result["predicted_vibration"], result["actual_vibration"], result["absolute_error"])
+
+def run_vibration_prediction():
+    """Run vibration forecasting independently so RUL failures do not suppress it."""
+    predictor = None
+    try:
+        predictor = VibrationPredictor(
+            db_config=DB_CONFIG,
+            model_path=config.VIBRATION_TRANSFORMER_MODEL_PATH,
+            scaler_mean_path=config.VIBRATION_SCALER_MEAN_PATH,
+            scaler_scale_path=config.VIBRATION_SCALER_SCALE_PATH,
+            window_size=config.VIBRATION_WINDOW_SIZE,
+            hybrid_model_path=config.VIBRATION_HYBRID_MODEL_PATH,
+        )
+        result = predictor.predict_latest()
+        if result is None:
+            logger.warning("Vibration prediction skipped: insufficient historical rows.")
+            return
+        log_vibration_to_influxdb(result)
+    except Exception:
+        logger.exception("Vibration prediction pipeline failed.")
+    finally:
+        if predictor is not None:
+            predictor.close()
+
+
 def main():
     try:
         # --- 4. Use Config Variables for Model Paths and Features ---
@@ -153,8 +198,10 @@ def main():
         log_rul_to_influxdb(rul_value)
 
     except Exception as e:
-        logger.critical(f"❌ A critical error occurred in the PDM batch script: {e}")
+        logger.critical(f"RUL batch pipeline failed: {e}")
 
+    # Always run vibration independently, even if the RUL path failed.
+    run_vibration_prediction()
 
 if __name__ == "__main__":
     # Core dependencies are already gated by Compose; only allow a brief

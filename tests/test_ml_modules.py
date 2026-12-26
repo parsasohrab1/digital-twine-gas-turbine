@@ -37,15 +37,21 @@ def _tiny_onnx_model(path, n_inputs=8):
 
 
 class _FakeSession:
-    def __init__(self, output=None, n_inputs=8):
+    def __init__(self, output=None, n_inputs=8, input_shape=None):
         self.output = output if output is not None else np.zeros((1, n_inputs), dtype=np.float32)
         inp = MagicMock()
         inp.name = "input"
-        inp.shape = [None, n_inputs]
+        inp.shape = input_shape if input_shape is not None else [None, n_inputs]
+        out = MagicMock()
+        out.name = "output"
         self._inputs = [inp]
+        self._outputs = [out]
 
     def get_inputs(self):
         return self._inputs
+
+    def get_outputs(self):
+        return self._outputs
 
     def run(self, _, feeds):
         # Match the batch size of the feed so multi-row inputs behave
@@ -308,31 +314,54 @@ def test_vibration_predictor_requires_all_paths(tmp_path):
         VibrationPredictor(db_config=None, model_path="m", scaler_mean_path="a", scaler_scale_path="b")
 
 
+def _vibration_test_bundle():
+    from backend.ml.vibration_features import VIBRATION_MODEL_FEATURES
+    model = MagicMock()
+    model.predict.return_value = np.asarray([0.99], dtype=np.float32)
+    return {
+        "model": model,
+        "feature_names": list(VIBRATION_MODEL_FEATURES),
+        "window_size": 60,
+    }
+
+
+def _vibration_test_rows(count=70):
+    from backend.ml.vibration_features import TRANSFORMER_INPUT_FEATURES
+    rows = []
+    for index in range(count):
+        row = {name: float(index + offset + 1)
+               for offset, name in enumerate(TRANSFORMER_INPUT_FEATURES)}
+        row.update({"Time": index, "Vibration": 0.9 + index * 0.001})
+        rows.append(row)
+    return rows
+
+
 def test_vibration_predictor_initialize(tmp_path):
     from backend.ml.vibration_predictor import VibrationPredictor
+    import backend.ml.vibration_predictor as vibration_module
 
-    model_path = _tiny_onnx_model(str(tmp_path / "v.onnx"), n_inputs=4)
+    model_path = _tiny_onnx_model(str(tmp_path / "v.onnx"), n_inputs=6)
     mean_path = str(tmp_path / "m.npy")
     scale_path = str(tmp_path / "s.npy")
-    np.save(mean_path, np.zeros(4))
-    np.save(scale_path, np.ones(4))
+    np.save(mean_path, np.zeros(6))
+    np.save(scale_path, np.ones(6))
 
-    with patch(
-        "backend.ml.vibration_predictor.ort.InferenceSession",
-        lambda path, **kw: _FakeSession(n_inputs=4),
-    ):
+    with patch.object(vibration_module.ort, "InferenceSession",
+                      lambda path, **kw: _FakeSession(n_inputs=6, input_shape=[1, 60, 6])), \
+         patch.object(vibration_module.joblib, "load", return_value=_vibration_test_bundle()):
         p = VibrationPredictor(
             db_config={"host": "h", "port": 1, "user": "u", "password": "p",
                        "database": "d", "table": "t"},
-            model_path=model_path,
-            scaler_mean_path=mean_path,
-            scaler_scale_path=scale_path,
-            window_size=5,
+            model_path=model_path, scaler_mean_path=mean_path,
+            scaler_scale_path=scale_path, window_size=60,
         )
         p.db = MagicMock()
+        p.db.table = "t"
         p.db.connect.return_value = True
         p.db.load_data.return_value = True
+        p.db._data = list(reversed(_vibration_test_rows(60)))
         assert p.initialize() is True
+        assert len(p.data_window) == 60
         p.db.connect.return_value = False
         assert p.initialize() is False
         p.db.connect.return_value = True
@@ -340,27 +369,35 @@ def test_vibration_predictor_initialize(tmp_path):
         assert p.initialize() is False
 
 
-def test_vibration_predictor_predict_all_is_stub(tmp_path):
-    """predict_all is currently a stub; the test documents this status."""
+def test_vibration_predictor_predict_all_returns_forecasts(tmp_path):
     from backend.ml.vibration_predictor import VibrationPredictor
+    import backend.ml.vibration_predictor as vibration_module
 
-    model_path = _tiny_onnx_model(str(tmp_path / "v.onnx"), n_inputs=4)
+    model_path = _tiny_onnx_model(str(tmp_path / "v.onnx"), n_inputs=6)
     mean_path = str(tmp_path / "m.npy")
     scale_path = str(tmp_path / "s.npy")
-    np.save(mean_path, np.zeros(4))
-    np.save(scale_path, np.ones(4))
-    with patch(
-        "backend.ml.vibration_predictor.ort.InferenceSession",
-        lambda path, **kw: _FakeSession(n_inputs=4),
-    ):
+    np.save(mean_path, np.zeros(6))
+    np.save(scale_path, np.ones(6))
+    with patch.object(vibration_module.ort, "InferenceSession",
+                      lambda path, **kw: _FakeSession(output=np.asarray([[0.2]], dtype=np.float32),
+                                                      n_inputs=1, input_shape=[1, 60, 6])), \
+         patch.object(vibration_module.joblib, "load", return_value=_vibration_test_bundle()):
         p = VibrationPredictor(
             db_config={"host": "h", "port": 1, "user": "u", "password": "p",
                        "database": "d", "table": "t"},
-            model_path=model_path,
-            scaler_mean_path=mean_path,
-            scaler_scale_path=scale_path,
+            model_path=model_path, scaler_mean_path=mean_path,
+            scaler_scale_path=scale_path, window_size=60,
         )
-    assert p.predict_all() is None
+    p.db = MagicMock()
+    p.db.table = "t"
+    p.db.connection = None
+    p.db.connect.return_value = True
+    p.db.load_data.return_value = True
+    p.db._data = _vibration_test_rows(70)
+    results = p.predict_all()
+    assert len(results) == 10
+    assert results[0]["time"] == 60
+    assert results[0]["predicted_vibration"] == pytest.approx(0.99)
 
 
 # ---------------------------------------------------------------------------

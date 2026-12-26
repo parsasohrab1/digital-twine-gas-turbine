@@ -105,3 +105,35 @@ Reproduce RUL training: first obtain the NASA C-MAPSS dataset from the NASA Prog
 Reproduce RTO dynamics training: `python scripts/train_rto_dynamics.py`
 
 Run aggregate acceptance: `python scripts/validate_model_kpis.py`
+
+## Vibration forecasting: Transformer + calibrated hybrid
+
+The existing ONNX Transformer was not independently validated and its original predictor class was incomplete. The inference path is now implemented as a one-step-ahead pipeline: the 60-row Transformer output is combined with past vibration lags, rolling statistics, and recent trend features, then calibrated by a supervised regressor. The ONNX graph contains an internal batch-size-one reshape, so runtime inference deliberately uses one sequence per call; this avoids the prior runtime reshape failure for batches larger than one.
+
+| Item | Result |
+|---|---:|
+| Dataset | datasets/MASTER_DATASET.csv (generated/synthetic; not field telemetry) |
+| Valid one-step samples | 99,940 |
+| Development / holdout | 79,952 / 19,988 |
+| Candidate algorithms | 4 |
+| Walk-forward folds | 3 expanding-window folds |
+| Selected hybrid model | HistGradientBoosting |
+| Holdout MAE | 0.04063 |
+| Holdout RMSE | 0.05090 |
+| Holdout R-squared | 0.94550 |
+| Holdout WAPE | 4.063% |
+| Holdout MASE / RMSSE | 0.70489 / 0.70516 |
+| Persistence MAE / RMSE | 0.05740 / 0.07206 |
+| Persistence R-squared | 0.89078 |
+
+All declared vibration software gates passed: finite candidate/holdout metrics, R-squared above 0.85, MAE and RMSE better than the persistence baseline, MASE and RMSSE below 1, three temporal folds, compatible model/scaler schemas, and finite ONNX plus hybrid single-window inference.
+
+The runtime class backend/ml/vibration_predictor.py now supports chronological history seeding, single-record forecasting, latest-row forecasting, and batch-history forecasting. The PDM batch runner invokes vibration forecasting independently of RUL and logs forecast/actual/error fields to InfluxDB measurement vibration_predictions_logs. This is software integration only; it does not enable physical control.
+
+Reproduce: python scripts/train_vibration_transformer.py
+Validate: python scripts/validate_vibration_transformer.py
+The aggregate python scripts/validate_model_kpis.py includes this subsystem.
+
+## Repository regression checks
+
+Latest full Python suite: 546 passed, 4 skipped. The CI-equivalent coverage run completed with 90.81% total backend coverage (required threshold: 85%). The configured flake8 critical-error gate returned zero findings, Python compilation passed, git diff whitespace validation passed, and Docker Compose configuration validation passed.

@@ -164,6 +164,24 @@ if rto_path.exists():
 else:
     report["subsystems"]["RTO_MODEL_BASED"] = {"status": "NOT_EVALUATED", "reason": "RTO dynamics validation report missing"}
 
+# Vibration: shipped ONNX Transformer plus calibrated temporal hybrid regressor.
+vibration_path = RESULTS / "vibration_transformer_validation.json"
+if vibration_path.exists():
+    vibration = json.loads(vibration_path.read_text(encoding="utf-8"))
+    report["subsystems"]["VIBRATION_TRANSFORMER"] = {
+        "status": vibration["status"],
+        "dataset_provenance": vibration["dataset_provenance"],
+        "selected_model": vibration["selected_model"],
+        "holdout": vibration["holdout"],
+        "persistence_baseline": vibration["persistence_baseline"],
+        "checks": vibration["checks"],
+    }
+else:
+    report["subsystems"]["VIBRATION_TRANSFORMER"] = {
+        "status": "NOT_EVALUATED",
+        "reason": "Vibration Transformer validation report missing",
+    }
+
 # The existing PPO reward-weight candidate was independently reviewed and kept
 # out of production; this is not overwritten by the model-based optimizer.
 rto_review_path = ROOT / "scripts" / "results" / "rto_comparison_analysis.json"
