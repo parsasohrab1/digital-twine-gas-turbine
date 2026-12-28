@@ -1,0 +1,42 @@
+{
+  "status": "trained and deserialized in research workspace; not deployed; files not included in Git",
+  "relative_output_directory": "research-data/portfolio-gas-turbine/model_outputs",
+  "artifacts": [
+    {
+      "file": "CO_extra_trees.joblib",
+      "sha256": "80d31a023239f708c4ad93a082937fcb5da2c72980d77e6fc3da2a3ba94fd25d",
+      "bytes": 47369519,
+      "input_features": 9
+    },
+    {
+      "file": "CO_hist_gradient_boosting.joblib",
+      "sha256": "595d84193dfcf1d2ca0cfcf39a19cfde0260e78141305a3fcbf3fbedd1c07d66",
+      "bytes": 200886,
+      "input_features": 9
+    },
+    {
+      "file": "CO_ridge.joblib",
+      "sha256": "c6ae477813af2a376e1598cb79b1aeecb497a20bca440324828a45f752571c9c",
+      "bytes": 1719,
+      "input_features": 9
+    },
+    {
+      "file": "NOX_extra_trees.joblib",
+      "sha256": "4086a784d214e2fcaaaa1bd46580154ef996b18e0b0fe7455a222ef4785ce301",
+      "bytes": 47082240,
+      "input_features": 9
+    },
+    {
+      "file": "NOX_hist_gradient_boosting.joblib",
+      "sha256": "553559c8d26ae16b58103a0532e69112d92974c9df2ed49e91051632b5d40cbd",
+      "bytes": 350455,
+      "input_features": 9
+    },
+    {
+      "file": "NOX_ridge.joblib",
+      "sha256": "d339df085e275c25e351bcfce0f17b3b7937be007884293369fb658419ae2866",
+      "bytes": 1720,
+      "input_features": 9
+    }
+  ]
+}

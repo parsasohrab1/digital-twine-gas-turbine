@@ -1,0 +1,176 @@
+{
+  "source": "UCI Gas Turbine CO and NOx Emission Data Set 551, official 5 yearly CSVs",
+  "sha256_by_year": {
+    "2011": "d87ceef9aa59533cc7d924d10de241b1b06ecd11f9b26bab59191ea0f8a76b9a",
+    "2012": "be54b9d0e1a7de40c55d32fa489e75de892b000c066b5a09f09a19124ee29100",
+    "2013": "13c437bb440ec2045bd12057e6654c41dd4107a661eac16ba2e878e897a08f9e",
+    "2014": "c2a03c92c9c3207aad0c6be7de8d9b5b4bfa4720ad0efb2c1f21b6cec4d3f3fa",
+    "2015": "9b08f35fde0d4b138232a605db4093c2b8bf9d6757e6f1fbd9534ad616c13591"
+  },
+  "n": 36733,
+  "rows_by_year": {
+    "2011": 7411,
+    "2012": 7628,
+    "2013": 7152,
+    "2014": 7158,
+    "2015": 7384
+  },
+  "features": [
+    "AT",
+    "AP",
+    "AH",
+    "AFDP",
+    "GTEP",
+    "TIT",
+    "TAT",
+    "TEY",
+    "CDP"
+  ],
+  "protocol": "2011-2012 train; 2013 selection; refit 2011-2013; 2014 calibration; 2015 untouched holdout. Both contemporaneous emissions excluded from model features. No timestamp within year claimed.",
+  "targets": {
+    "CO": {
+      "selected_model_on_2013_validation": "extra_trees",
+      "validation": {
+        "median": {
+          "mae_mg_m3": 1.5759582107941834,
+          "rmse_mg_m3": 2.7136215986210046,
+          "r2": -0.31794183140487675,
+          "bias_mg_m3": -1.332830743344519
+        },
+        "ridge": {
+          "mae_mg_m3": 0.9081327605133733,
+          "rmse_mg_m3": 1.517366464650635,
+          "r2": 0.587922757148025,
+          "bias_mg_m3": -0.6817938112098001
+        },
+        "hist_gradient_boosting": {
+          "mae_mg_m3": 0.7784836484431237,
+          "rmse_mg_m3": 1.276933750639145,
+          "r2": 0.7081669997412258,
+          "bias_mg_m3": -0.4808716171535365
+        },
+        "extra_trees": {
+          "mae_mg_m3": 0.7783152197055723,
+          "rmse_mg_m3": 1.267512768873528,
+          "r2": 0.7124572947726542,
+          "bias_mg_m3": -0.4767484107259388
+        }
+      },
+      "test_2015": {
+        "median": {
+          "mae_mg_m3": 1.6902734534127843,
+          "rmse_mg_m3": 2.75189530602405,
+          "r2": -0.5162896893774926,
+          "bias_mg_m3": -1.6057855390032503
+        },
+        "ridge": {
+          "mae_mg_m3": 1.46611022119857,
+          "rmse_mg_m3": 1.983208196645936,
+          "r2": 0.21249198178184991,
+          "bias_mg_m3": -1.3350432005808712
+        },
+        "hist_gradient_boosting": {
+          "mae_mg_m3": 0.9222633407060892,
+          "rmse_mg_m3": 1.5344240992325866,
+          "r2": 0.5285787137136333,
+          "bias_mg_m3": -0.628283733662176
+        },
+        "extra_trees": {
+          "mae_mg_m3": 0.876033803140842,
+          "rmse_mg_m3": 1.4566797842582364,
+          "r2": 0.5751393069254,
+          "bias_mg_m3": -0.4882151037874541
+        }
+      },
+      "empirical_interval": {
+        "nominal": 0.95,
+        "coverage_2015": 0.9614030335861322,
+        "half_width_mg_m3": 2.250483634150294,
+        "note": "No guaranteed validity under temporal drift"
+      },
+      "high_concentration_screen": {
+        "threshold_mg_m3": 4.815,
+        "tp": 842,
+        "fp": 240,
+        "fn": 145,
+        "precision": 0.7781885397412199,
+        "recall": 0.8530901722391084
+      }
+    },
+    "NOX": {
+      "selected_model_on_2013_validation": "extra_trees",
+      "validation": {
+        "median": {
+          "mae_mg_m3": 9.080216582774051,
+          "rmse_mg_m3": 12.519862854580763,
+          "r2": -0.07997078490779308,
+          "bias_mg_m3": -3.406898909395974
+        },
+        "ridge": {
+          "mae_mg_m3": 7.631651023972534,
+          "rmse_mg_m3": 10.504708588418271,
+          "r2": 0.23970719181668287,
+          "bias_mg_m3": -2.702049340996743
+        },
+        "hist_gradient_boosting": {
+          "mae_mg_m3": 5.73706317553668,
+          "rmse_mg_m3": 7.7609486673427845,
+          "r2": 0.5850053614171608,
+          "bias_mg_m3": -1.6188871506780478
+        },
+        "extra_trees": {
+          "mae_mg_m3": 5.548836267097741,
+          "rmse_mg_m3": 7.48876111836491,
+          "r2": 0.6136038247329287,
+          "bias_mg_m3": -1.6860167762770006
+        }
+      },
+      "test_2015": {
+        "median": {
+          "mae_mg_m3": 11.371609154929581,
+          "rmse_mg_m3": 13.260243440621686,
+          "r2": -0.41898970551643866,
+          "bias_mg_m3": 7.20549052004334
+        },
+        "ridge": {
+          "mae_mg_m3": 11.314981632709584,
+          "rmse_mg_m3": 12.928800864945647,
+          "r2": -0.3489403416131529,
+          "bias_mg_m3": 10.079947473823625
+        },
+        "hist_gradient_boosting": {
+          "mae_mg_m3": 13.266527405729127,
+          "rmse_mg_m3": 14.461651956361479,
+          "r2": -0.6877653282376692,
+          "bias_mg_m3": 13.158264031108551
+        },
+        "extra_trees": {
+          "mae_mg_m3": 12.281715341752145,
+          "rmse_mg_m3": 13.476077656105737,
+          "r2": -0.46555884271997483,
+          "bias_mg_m3": 12.147967020671947
+        }
+      },
+      "empirical_interval": {
+        "nominal": 0.95,
+        "coverage_2015": 0.8323401950162513,
+        "half_width_mg_m3": 17.944515834415583,
+        "note": "No guaranteed validity under temporal drift"
+      },
+      "high_concentration_screen": {
+        "threshold_mg_m3": 82.133,
+        "tp": 343,
+        "fp": 642,
+        "fn": 7,
+        "precision": 0.34822335025380713,
+        "recall": 0.98
+      }
+    }
+  },
+  "runtime": {
+    "sklearn": "1.8.0",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3"
+  },
+  "limits": "One plant, current-sensor soft estimation (not future emissions forecasting), no regulatory compliance inference, labels for failure/RUL and target-plant historian absent; no TRL5 claim."
+}
