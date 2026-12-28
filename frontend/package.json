@@ -26,7 +26,8 @@
     "react-router-dom": "^7.9.6",
     "recharts": "^3.3.0",
     "redux-persist": "^6.0.0",
-    "socket.io-client": "^4.8.1"
+    "socket.io-client": "^4.8.1",
+    "three": "0.180.0"
   },
   "overrides": {
     "follow-redirects": "^1.16.0",

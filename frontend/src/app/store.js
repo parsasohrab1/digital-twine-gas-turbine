@@ -16,7 +16,7 @@ import analysisReducer from '../features/analysis/analysisSlice';
 import threeDReducer from '../features/threeD/threeDSlice';
 
 // Combine all reducers into a single root reducer
-const rootReducer = combineReducers({
+const combinedReducer = combineReducers({
   auth: authReducer,
   rtm: rtmReducer,
   pdm: pdmReducer,
@@ -28,10 +28,26 @@ const rootReducer = combineReducers({
   threeD: threeDReducer,
 });
 
+// Do not carry previous session's industrial evidence into guest mode.
+const rootReducer = (state, action) => {
+  if (state && ['auth/sessionExpired','auth/logout/fulfilled'].includes(action.type)) {
+    const {rtm,rto,pdm,control,analysis, ...rest} = state;
+    return combinedReducer(rest, action);
+  }
+  return combinedReducer(state, action);
+};
+
 // Configuration for redux-persist
 const persistConfig = {
   key: 'root',
   storage,
+  blacklist: ['auth','rtm','rto','pdm','control','analysis'],
+  // Discard auth previously persisted by older releases; localStorage is authoritative.
+  migrate: async (state) => {
+    if (!state) return state;
+    const {auth,rtm,rto,pdm,control,analysis, ...rest} = state;
+    return rest;
+  },
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

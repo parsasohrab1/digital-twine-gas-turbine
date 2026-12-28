@@ -77,12 +77,13 @@ const Login = () => {
             width: '100%',
           }}
         >
+          <Button component={Link} to="/" size="small">Back to dashboard</Button>
           <LoginIcon sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
           <Typography component="h1" variant="h5" gutterBottom>
             Gas Turbine Monitoring System
           </Typography>
           <Typography variant="body2" color="text.secondary" gutterBottom>
-            Sign in to access the dashboard
+            Optional account access for authorized operational services
           </Typography>
 
           {error && (
@@ -142,14 +143,7 @@ const Login = () => {
               {loading ? 'Signing in...' : 'Sign In'}
             </Button>
 
-            <Box sx={{ textAlign: 'center', mt: 2 }}>
-              <Typography variant="body2" color="text.secondary">
-                Default users:
-              </Typography>
-              <Typography variant="caption" display="block" color="text.secondary">
-                admin/admin123 | engineer/admin123 | operator/admin123
-              </Typography>
-            </Box>
+
           </Box>
         </Paper>
       </Box>

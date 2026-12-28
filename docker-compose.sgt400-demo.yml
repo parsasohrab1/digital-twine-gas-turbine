@@ -1,0 +1,41 @@
+services:
+  sgt400-demo:
+    build:
+      context: .
+      dockerfile: Dockerfile.sgt400-demo
+    ports:
+      - "127.0.0.1:5181:5181"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5181/api/demo/components', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  sgt400-ui:
+    profiles: [ui]
+    build:
+      context: .
+      dockerfile: Dockerfile.sgt400-ui
+    ports:
+      - "127.0.0.1:5182:5182"
+    environment:
+      TURBINE_DEMO_API_TARGET: http://sgt400-demo:5181
+      TURBINE_API_TARGET: http://sgt400-demo:5181
+    depends_on:
+      sgt400-demo:
+        condition: service_healthy
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5182/api/demo/components').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3

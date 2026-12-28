@@ -8,10 +8,11 @@ import webSocketClient from '../api/webSocketClient';
  * @param {Object} eventHandlers - An object where keys are event names and values are handler functions.
  * e.g., { 'new_data': (data) => console.log(data) }
  */
-const useWebSocket = (eventHandlers) => {
+const useWebSocket = (eventHandlers, enabled = true) => {
   const [isConnected, setIsConnected] = useState(webSocketClient.socket?.connected || false);
 
   useEffect(() => {
+    if (!enabled) {webSocketClient.disconnect(); setIsConnected(false); return;}
     // Connect the socket
     webSocketClient.connect();
 
@@ -32,20 +33,19 @@ const useWebSocket = (eventHandlers) => {
     // Cleanup function when the component unmounts
     return () => {
       console.log('Cleaning up WebSocket listeners...');
-      webSocketClient.off('connect');
-      webSocketClient.off('disconnect');
+      webSocketClient.off('connect', onConnect);
+      webSocketClient.off('disconnect', onDisconnect);
       
       // Remove all custom event handlers
       for (const eventName in eventHandlers) {
         if (Object.hasOwnProperty.call(eventHandlers, eventName)) {
-          webSocketClient.off(eventName);
+          webSocketClient.off(eventName, eventHandlers[eventName]);
         }
       }
       
-      // We might not want to disconnect globally here if other components use it.
-      // webSocketClient.disconnect(); 
+      webSocketClient.disconnect();
     };
-  }, [eventHandlers]); // Rerun effect if handlers change
+  }, [eventHandlers, enabled]); // Rerun effect if handlers change
 
   const emit = useCallback((eventName, data) => {
     webSocketClient.emit(eventName, data);

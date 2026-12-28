@@ -3,7 +3,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // Async thunks for authentication
 export const loginUser = createAsyncThunk(
@@ -110,6 +110,9 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    sessionExpired: (state) => {
+      state.isAuthenticated = false; state.user = null; state.token = null; state.error = null; state.loading = false;
+    },
     clearError: (state) => {
       state.error = null;
     },

@@ -56,7 +56,7 @@ describe('Legacy/simple components', () => {
 describe('App websocket wiring', () => {
   test('new_data / new_alert / new_rto_suggestion update the store', () => {
     jest.useFakeTimers();
-    const store = createTestStore();
+    const store = createTestStore({auth:{isAuthenticated:true,token:'test-only',user:{username:'test'}}});
     webSocketClient.connect();
     webSocketClient.socket.connected = true;
 

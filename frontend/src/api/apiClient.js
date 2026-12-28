@@ -6,7 +6,7 @@ import { store } from '../app/store';
 // Create a pre-configured instance of axios
 const apiClient = axios.create({
   // Use import.meta.env for Vite environment variables
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api',
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -19,7 +19,9 @@ apiClient.interceptors.request.use(
     const state = store.getState();
     const token = state.auth?.token || localStorage.getItem('token');
     
-    if (token) {
+    if (config.url?.startsWith('/demo/')) {
+      delete config.headers.Authorization;
+    } else if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     
@@ -34,17 +36,14 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      // Clear auth state and redirect to login
+    // Expired sessions return to guest mode, never navigate to the login route.
+    const sent = error.config?.headers?.Authorization;
+    const token = store.getState().auth?.token || localStorage.getItem('token');
+    if (error.response?.status === 401 && token && sent === `Bearer ${token}`) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      
-      // Only redirect if not already on login page
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
+      store.dispatch({type:'auth/sessionExpired'});
     }
-    
     return Promise.reject(error);
   }
 );
