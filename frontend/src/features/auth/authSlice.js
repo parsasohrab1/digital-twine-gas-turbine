@@ -110,6 +110,9 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
+    sessionExpired: (state) => {
+      state.isAuthenticated = false; state.user = null; state.token = null; state.error = null; state.loading = false;
+    },
     clearError: (state) => {
       state.error = null;
     },

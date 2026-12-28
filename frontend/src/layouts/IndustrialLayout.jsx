@@ -95,7 +95,7 @@ const IndustrialLayout = () => {
 
   const handleLogout = async () => {
     await dispatch(logoutUser());
-    navigate('/login');
+    navigate('/');
   };
 
   const drawer = (
@@ -159,10 +159,10 @@ const IndustrialLayout = () => {
         }}
       >
         <Typography variant="caption" sx={{ color: '#E0E0E0', display: 'block' }}>
-          {user ? 'Logged in as:' : 'Guest / read-only'}
+          {user ? 'Logged in as:' : 'Demo / read-only'}
         </Typography>
         <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600, mb: 1 }}>
-          {user?.username || 'Not signed in'}
+          {user?.username || 'Simulation'}
         </Typography>
         <IconButton
           onClick={user ? handleLogout : () => handleNavigate('/login')}
@@ -174,7 +174,7 @@ const IndustrialLayout = () => {
         >
           <LogoutIcon fontSize="small" />
           <Typography variant="caption" sx={{ ml: 1 }}>
-            {user ? 'Logout' : 'Sign in'}
+            {user ? 'Logout' : 'Login'}
           </Typography>
         </IconButton>
       </Box>

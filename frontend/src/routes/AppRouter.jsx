@@ -8,7 +8,7 @@ import Login from '../pages/Login.jsx';
 import TwinModulePage from '../pages/TwinModulePage.jsx';
 import ThreeDAnalysis from '../pages/ThreeDAnalysis.jsx';
 import { Alert, Box } from '@mui/material';
-import ProtectedRoute from '../components/auth/ProtectedRoute.jsx';
+
 
 // Industrial Pages
 import DisplayPage from '../pages/industrial/DisplayPage';
@@ -81,8 +81,8 @@ const AppRouter = () => {
             <Route path="csm" element={<CSMPage />} />
             <Route path="thermo-vision" element={<ThermovisionPage />} />
             
-            {/* Control requires authentication; backend enforces control-write permissions. */}
-            <Route path="control" element={<ProtectedRoute><ControlPage /></ProtectedRoute>} />
+            {/* Public simulated control visualization; industrial commands remain protected on the backend. */}
+            <Route path="control" element={<Box><Alert severity="warning" sx={{mb:2}}>Control visualization only. Example gauges are simulated; no equipment commands are available from this page.</Alert><ControlPage /></Box>} />
             
             {/* Legacy Routes */}
             <Route path="monitoring" element={<TwinModulePage key="monitoring" module="dvr" Demo={Monitoring} />} />

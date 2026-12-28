@@ -5,6 +5,7 @@ import PageHeader from '../components/common/PageHeader';
 import GasTurbineViewer from '../components/3d/GasTurbineViewer';
 import {COMPONENTS, componentById, validComponent, TAGS, asNumber} from '../features/twin/turbineCatalog';
 import {useTwinData} from '../features/twin/useTwinData';
+import ComponentTelemetryTable from '../features/twin/ComponentTelemetryTable';
 import {TwinEvidence, ModuleNavigation} from '../features/twin/TwinEvidence';
 
 const surface={background:'#132330',border:'1px solid #354b59',borderRadius:2};
@@ -23,7 +24,7 @@ export default function ThreeDAnalysis() {
   return <Box>
     <PageHeader title="3D Analysis Operations" subtitle="SGT-400 · Interactive exploded assembly and shared DVR, RUL, RTO and PdM evidence."/>
     <Stack direction="row" spacing={1} sx={{mb:2}} useFlexGap flexWrap="wrap">
-      <Chip label="Schematic / non-OEM" color="info" variant="outlined"/><Chip label="Read-only · no control writes" variant="outlined"/><Chip label={data.dvrFresh?'DVR record received':'No fresh DVR data'} color={data.dvrFresh?'success':'default'} variant="outlined"/>
+      <Chip label="Schematic / non-OEM" color="info" variant="outlined"/><Chip label="Read-only · no control writes" variant="outlined"/><Chip label={data.mode==='demo'?'Read-only demo':data.dvrFresh?'DVR record received':'No fresh DVR data'} color={data.dvrFresh?'success':'default'} variant="outlined"/>
     </Stack>
     <Box sx={{display:'grid',gridTemplateColumns:{xs:'minmax(0,1fr)',lg:'minmax(0,2.25fr) minmax(250px,1fr)'},gap:2,mb:2}}>
       <Paper sx={{...surface,overflow:'hidden',height:{xs:470,lg:500}}}>
@@ -46,18 +47,14 @@ export default function ThreeDAnalysis() {
         <Box sx={{borderTop:'1px solid #354b59',pt:1}}>
           <Typography variant="caption" color="text.secondary">SELECTED COMPONENT</Typography>
           <Typography fontWeight={700}>{part?.name||'Select a part'}</Typography>
-          <Typography variant="body2" color="text.secondary">{part?.tags.length?part.tags.map(tag=>TAGS[tag][0]).join(' · '):part?'No dedicated sensor mapping':'Pick a mesh, label, or table row.'}</Typography>
+          <Typography variant="body2" color="text.secondary">{data.mode==='demo'&&part?'Live simulated component channels below':part?.tags.length?part.tags.map(tag=>TAGS[tag][0]).join(' · '):part?'No dedicated sensor mapping':'Pick a mesh, label, or table row.'}</Typography>
         </Box>
         <ModuleNavigation selected={selected}/>
       </Paper>
     </Box>
     <Paper sx={{...surface,p:2,mb:2}}>
       <Typography variant="h6" fontWeight={700} sx={{mb:1}}>Component Status · sensor mapping</Typography>
-      <TableContainer><Table size="small"><TableHead><TableRow><TableCell>Assembly</TableCell><TableCell>Mapped channels</TableCell><TableCell>Temperature</TableCell><TableCell>Component health</TableCell></TableRow></TableHead>
-        <TableBody>{COMPONENTS.map(c=>{const t=c.tags.find(tag=>tag.startsWith('Temperature')), v=t?asNumber(data.dvr.data?.[t]):null;return <TableRow key={c.id} hover selected={selected===c.id} sx={{cursor:'pointer'}} onClick={()=>choose(c.id)}>
-          <TableCell><Button size="small" color="inherit" onClick={e=>{e.stopPropagation();choose(c.id);}}>{c.name}</Button></TableCell>
-          <TableCell>{c.tags.join(', ')||'Not mapped'}</TableCell><TableCell>{v===null?'—':v.toFixed(1)+' °C'+(data.dvrFresh?'':' (stale)')}</TableCell><TableCell>Not available</TableCell>
-        </TableRow>;})}</TableBody></Table></TableContainer>
+      <ComponentTelemetryTable data={data} selected={selected} choose={choose}/>
     </Paper>
     <Typography variant="h6" fontWeight={700} sx={{mb:1}}>Connected modules · {part?.name||'System overview'}</Typography>
     <TwinEvidence data={data} selected={selected}/>

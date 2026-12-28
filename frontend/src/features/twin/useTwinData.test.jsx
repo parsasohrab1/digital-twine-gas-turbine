@@ -7,10 +7,24 @@ import apiClient from '../../api/apiClient';
 jest.mock('../../api/apiClient',()=>({__esModule:true,default:{get:jest.fn()}}));
 function Harness(){return <TwinEvidence data={useTwinData()} selected="comp2"/>;}
 beforeEach(()=>jest.clearAllMocks());
-test('guest sees explicit missing data and no protected API requests',()=>{
+test('guest requests only labeled read-only demo endpoints',async()=>{
+ const now='2024-01-01T00:00:00Z';
+ const fixtures={dvr:[{_time:now,Pressure_Out:9}],rul:{prediction_time:now,rul_value:28},
+   rto:{generated_at:now,suggestion_text:'Example advisory'},pdm:{recommendations:[{id:1,action:'Example inspection'}]}};
+ apiClient.get.mockImplementation(path=>Promise.resolve({data:{mode:'demo',source:'static_synthetic_fixture',read_only:true,plant_data:false,data:fixtures[path.split('/').pop()]}}));
  renderWithProviders(<Harness/>);
- expect(screen.getByText(/Sign in to access/)).toBeInTheDocument();
- expect(apiClient.get).not.toHaveBeenCalled();
+ await waitFor(()=>expect(screen.getByText('Example advisory')).toBeInTheDocument());
+ expect(screen.getByText('28 days')).toBeInTheDocument();
+ expect(screen.getByText('Example inspection')).toBeInTheDocument();
+ expect(screen.queryByText(/Sign in to access/)).not.toBeInTheDocument();
+ expect(apiClient.get.mock.calls.map(([url])=>url)).toEqual(['/demo/dvr','/demo/rul','/demo/rto','/demo/pdm','/demo/components']);
+});
+test('missing or unlabeled demo data stays unavailable',async()=>{
+ apiClient.get.mockResolvedValue({data:{rul_value:999}});
+ renderWithProviders(<Harness/>);
+ await waitFor(()=>expect(apiClient.get).toHaveBeenCalledTimes(5));
+ expect(screen.queryByText('999 days')).not.toBeInTheDocument();
+ expect(screen.getByText('No maintenance recommendations received.')).toBeInTheDocument();
 });
 test('authenticated API responses appear with component scope and never imply component RUL',async()=>{
  const now=new Date().toISOString();

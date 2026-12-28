@@ -24,6 +24,7 @@ else:
 
 # Import blueprints
 from .routes.auth_routes import auth_bp
+from .routes.demo_routes import demo_bp
 from .routes.data_routes import data_bp
 from .routes.prediction_routes import prediction_bp
 from .routes.overview_routes import overview_bp
@@ -208,6 +209,7 @@ def create_app():
             logging.warning(f"Could not start metrics server: {e}")
 
     # Register Blueprints
+    app.register_blueprint(demo_bp, url_prefix="/api/demo")
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(data_bp, url_prefix="/api/data")
     app.register_blueprint(prediction_bp, url_prefix="/api/predict")

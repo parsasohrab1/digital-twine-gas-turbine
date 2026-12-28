@@ -180,7 +180,7 @@ describe('AppRouter and App', () => {
 
   test('App wires the websocket bridge and renders the router', () => {
     jest.useFakeTimers();
-    const store = createTestStore();
+    const store = createTestStore({auth:{isAuthenticated:true,token:'test-only',user:{username:'test'}}});
     webSocketClient.connect();
     webSocketClient.socket.connected = true;
     renderRtl(

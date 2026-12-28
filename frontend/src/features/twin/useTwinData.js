@@ -4,50 +4,66 @@ import apiClient from '../../api/apiClient';
 import {latestDvr, isFresh, asNumber} from './turbineCatalog';
 
 const empty = () => ({status:'unavailable', data:null});
+const initial = mode => ({mode,dvr:empty(),rul:empty(),rto:empty(),pdm:empty(),components:empty()});
+const received = data => ({status:data?'received':'unavailable',data:data||null});
+const example = (result, source = "static_synthetic_fixture") => {
+  const payload = result.status === 'fulfilled' ? result.value.data : null;
+  return payload?.mode === 'demo' && payload?.source === source &&
+    payload?.read_only === true && payload?.plant_data === false ? payload.data : null;
+};
+const validRul = value => {
+  const n = asNumber(value?.rul_value);
+  return n !== null && n >= 0 && value?.prediction_time ? {...value,rul_value:n} : null;
+};
 export function useTwinData() {
   const auth = useSelector(state => state.auth);
   const suggestion = useSelector(state => state.rto?.suggestion);
   const connected = useSelector(state => state.rtm?.isConnected);
-  // Use API data only, never the synthetic RTM Redux seed.
-  const [dvr,setDvr] = useState(empty);
-  const [rul,setRul] = useState(empty);
-  const [clock,setClock] = useState(Date.now);
   const authenticated = Boolean(auth?.isAuthenticated && auth?.token);
+  const mode = authenticated?'operational':'demo';
+  const [records,setRecords] = useState(()=>initial(mode));
+  const [clock,setClock] = useState(Date.now);
+
   useEffect(() => {
-    if (!authenticated) {
-      setDvr({status:'sign-in required',data:null});
-      setRul({status:'sign-in required',data:null});
-      return;
-    }
     let active = true, inFlight = false, cycle = 0;
     const controller = new AbortController();
+    const get=(path,params)=>apiClient.get(path,{params,signal:controller.signal,timeout:8000});
     async function fetchData() {
       if (inFlight) return;
       inFlight=true;
       try {
-        const calls = [apiClient.get('/data/dvr/latest',{params:{limit:10},signal:controller.signal,timeout:8000})];
-        // RUL batch output changes much more slowly than sensor observations.
-        const fetchRul = cycle++ % 6 === 0;
-        if (fetchRul) calls.push(apiClient.get('/predict/rul',{signal:controller.signal,timeout:8000}));
-        const [d,r] = await Promise.allSettled(calls);
-        if (!active) return;
-        const record = d.status==='fulfilled' ? latestDvr(d.value.data) : null;
-        setDvr({status:record?'received':'unavailable',data:record});
-        if (fetchRul) {
-          const value = r.status==='fulfilled' ? r.value.data : null;
-          const n = asNumber(value?.rul_value);
-          const valid = n !== null && n >= 0 && value?.prediction_time;
-          setRul({status:valid?'received':'unavailable',data:valid?{...value,rul_value:n}:null});
+        if (!authenticated) {
+          const [d,r,o,p,c] = await Promise.allSettled(['dvr','rul','rto','pdm','components'].map(name=>get('/demo/'+name)));
+          if (active) setRecords({mode,dvr:received(latestDvr(example(d))),rul:received(validRul(example(r))),
+            rto:received(example(o)),pdm:received(example(p)),components:received(example(c,"synthetic_live_model"))});
+          return;
         }
+        const calls=[get('/data/dvr/latest',{limit:10})];
+        const fetchRul=cycle++%6===0;
+        if(fetchRul) calls.push(get('/predict/rul'));
+        const [d,r]=await Promise.allSettled(calls);
+        if (!active) return;
+        setRecords(prev=>{
+          const result={...prev,mode,dvr:received(latestDvr(d.status==='fulfilled'?d.value.data:null))};
+          if(fetchRul) {
+            const value=validRul(r.status==='fulfilled'?r.value.data:null);
+            result.rul=received(value); result.pdm=received(value);
+          }
+          return result;
+        });
       } finally {inFlight=false;}
     }
-    setDvr({status:'loading',data:null}); setRul({status:'loading',data:null});
+    setRecords(initial(mode));
     fetchData();
-    const timer = setInterval(fetchData,10000);
-    return () => {active=false; controller.abort(); clearInterval(timer);};
-  },[authenticated]);
+    const timer=setInterval(fetchData,authenticated?10000:5000);
+    return ()=>{active=false;controller.abort();clearInterval(timer);};
+  },[authenticated,mode]);
   useEffect(()=>{const timer=setInterval(()=>setClock(Date.now()),1000);return ()=>clearInterval(timer);},[]);
-  // Expiration is evaluated continuously; do not display an old advisory as validated.
-  return {authenticated, dvr, rul, rto:{status:!authenticated?'sign-in required':connected&&suggestion?'received':connected?'awaiting suggestion':'disconnected',data:authenticated&&connected?suggestion:null},
-    dvrFresh: isFresh(dvr.data,60_000,clock), rulFresh: isFresh(rul.data,24*3600_000,clock), rtoFresh: isFresh(authenticated&&connected?suggestion:null,120_000,clock)};
+  // Never show data from the previous session or substitute fixtures for missing operational data.
+  const {dvr,rul,pdm,components,rto:demoRto}=records.mode===mode?records:initial(mode);
+  const rto=authenticated?{status:connected&&suggestion?'received':connected?'awaiting suggestion':'disconnected',data:connected?suggestion:null}:demoRto;
+  return {authenticated,mode,dvr,rul,pdm,rto,components,componentFresh:!authenticated&&isFresh(components.data,20000,clock),
+    dvrFresh:authenticated&&isFresh(dvr.data,60_000,clock),
+    rulFresh:authenticated&&isFresh(rul.data,24*3600_000,clock),
+    rtoFresh:authenticated&&isFresh(rto.data,120_000,clock)};
 }

@@ -1,6 +1,7 @@
 import React from 'react';
 import {Box, Paper, Typography, Button, Chip, Stack, Alert, Table, TableBody, TableRow, TableCell} from '@mui/material';
 import {Link as RouterLink} from 'react-router-dom';
+import {simulationComponent,channelLabel,reading} from './ComponentTelemetryTable';
 import {componentById, MODULES, modulePath, TAGS, SYSTEM_TAGS, asNumber, dvrState, rtoState, timestampOf} from './turbineCatalog';
 
 const displayTime = row => timestampOf(row) ? new Date(timestampOf(row)).toLocaleString() : '—';
@@ -20,30 +21,35 @@ export function SensorTable({component, data}) {
 }
 export function TwinEvidence({data, selected, only}) {
   const part = componentById(selected);
-  const {dvr,rul,rto,dvrFresh,rulFresh,rtoFresh} = data;
-  const recs=Array.isArray(rul.data?.recommendations)?rul.data.recommendations:[];
+  const {dvr,rul,rto,pdm=rul,dvrFresh,rulFresh,rtoFresh} = data;
+  const demo = data.mode === "demo";
+  const telemetry = simulationComponent(data,selected);
+  const status = (record, operational) => demo && record.data ? "Example fixture" : operational;
+  const recs=Array.isArray(pdm.data?.recommendations)?pdm.data.recommendations:[];
   const visible = id => !only || only===id;
   return <Box>
-    <Alert severity="info" sx={{mb:2}}>Read-only evidence from the existing compressor pipeline. The repository streams simulated data; physical SGT-400 provenance has not been verified. No control commands are sent.</Alert>
-    {!data.authenticated && <Alert severity="warning" action={<Button color="inherit" size="small" component={RouterLink} to="/login">Sign in</Button>} sx={{mb:2}}>Sign in to access authenticated DVR and RUL/PdM endpoints. Missing data is never replaced with fabricated values.</Alert>}
+    <Alert severity="info" sx={{mb:2}}>{demo
+      ? 'Demo · live component simulation and fixed analytical examples, read-only. Not plant measurements, predictions or operating instructions. Missing data remains unavailable.'
+      : 'Read-only evidence from the existing compressor pipeline. Physical SGT-400 provenance is unverified. No control commands are sent.'}</Alert>
+    {demo&&telemetry&&only&&only!=='dvr'&&<Alert severity="info" sx={{mb:2}}>{part.name} · live simulation · temperature {reading(telemetry.channels.temperature)} · health index {telemetry.simulation_health}% (simulated, not a component prediction).</Alert>}
     <Box sx={{display:'grid',gridTemplateColumns:only?'1fr':{xs:'1fr',sm:'repeat(2,minmax(0,1fr))'},gap:1.5}}>
       {visible('dvr')&&<Paper sx={cardSx}>
-        <Title status={dvr.data?dvrState(dvr.data):dvr.status}>DVR · data quality</Title>
-        <Typography variant="caption" color="text.secondary">Validated sensor stream · {displayTime(dvr.data)}</Typography>
-        {dvr.data&&!dvrFresh&&<Typography color="warning.main" variant="body2">Historical value — not current telemetry.</Typography>}
-        <SensorTable component={part} data={dvr.data}/>
+        <Title status={status(dvr,dvr.data?dvrState(dvr.data):dvr.status)}>DVR · data quality</Title>
+        <Typography variant="caption" color="text.secondary">{demo?"Sample record":"Validated sensor stream"} · {displayTime(dvr.data)}</Typography>
+        {!demo&&dvr.data&&!dvrFresh&&<Typography color="warning.main" variant="body2">Historical value — not current telemetry.</Typography>}
+        {demo&&part ? (telemetry ? <Table size="small" aria-label="Simulated component channels"><TableBody>{Object.entries(telemetry.channels).map(([name,channel])=><TableRow key={name}><TableCell>{channelLabel(name)} · simulation</TableCell><TableCell align="right">{reading(channel)}</TableCell></TableRow>)}</TableBody></Table> : <Typography color="text.secondary">Component simulation unavailable.</Typography>) : <SensorTable component={part} data={dvr.data}/>}
         <Typography variant="caption" color="text.secondary" sx={{display:'block',mt:1}}>Correction: {dvr.data?.Data_Corrected===true?'applied':dvr.data?.Data_Corrected===false?'not applied':'unknown'} · Record-level quality; mapped channels are generic inlet/outlet observations, not stage-mounted sensors or a component health score.</Typography>
         {!only&&<Button component={RouterLink} to={modulePath('dvr',selected)} size="small" sx={{mt:1}}>Open DVR</Button>}
       </Paper>}
       {visible('rul')&&<Paper sx={cardSx}>
-        <Title status={rul.data?(rulFresh?'Received':'Stale'):rul.status}>RUL · system prediction</Title>
+        <Title status={status(rul,rul.data?(rulFresh?'Received':'Stale'):rul.status)}>RUL · system prediction</Title>
         <Typography variant="h4" fontWeight={700}>{format(rul.data?.rul_value)}{rul.data?' days':''}</Typography>
         <Typography variant="body2" color="text.secondary">Model-reported units · {displayTime(rul.data)}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{display:'block',mt:1}}>The endpoint returns one system estimate, not remaining life for {part?.name||'individual parts'}. No confidence interval is supplied.</Typography>
         {!only&&<Button component={RouterLink} to={modulePath('rul',selected)} size="small" sx={{mt:1}}>Open RUL</Button>}
       </Paper>}
       {visible('real-time-op')&&<Paper sx={cardSx}>
-        <Title status={rto.data?rtoState(rto.data):rto.status}>RTO · advisory</Title>
+        <Title status={status(rto,rto.data?rtoState(rto.data):rto.status)}>RTO · advisory</Title>
         <Typography variant="body2">{rto.data?.suggestion_text||'Awaiting an optimization suggestion from the existing RTO stream.'}</Typography>
         <Typography variant="caption" color="text.secondary" sx={{display:'block',mt:1}}>Generated: {displayTime(rto.data)}</Typography>
         {rtoFresh&&rto.data?.validated===true&&rto.data?.validation_status==='validated'&&asNumber(rto.data?.action_value)!==null&&<Typography variant="body2" sx={{mt:1}}>Proposed load factor: {format(rto.data.action_value*100)}% · advisory only</Typography>}
@@ -51,9 +57,9 @@ export function TwinEvidence({data, selected, only}) {
         {!only&&<Button component={RouterLink} to={modulePath('real-time-op',selected)} size="small" sx={{mt:1}}>Open RTO</Button>}
       </Paper>}
       {visible('pdm')&&<Paper sx={cardSx}>
-        <Title status={rul.data?(rulFresh?'Received':'Stale'):rul.status}>PdM · recommendations</Title>
+        <Title status={status(pdm,pdm.data?(rulFresh?'Received':'Stale'):pdm.status)}>PdM · recommendations</Title>
         {recs.length?recs.map((rec,i)=><Box key={rec.id??i} sx={{borderBottom:'1px solid #314653',py:1}}><Typography fontWeight={600} variant="body2">{rec.component||'System'}</Typography><Typography variant="body2">{rec.action}</Typography><Typography variant="caption" color="text.secondary">{rec.urgency||'Unknown urgency'}</Typography></Box>):<Typography variant="body2" color="text.secondary">No maintenance recommendations received.</Typography>}
-        <Typography variant="caption" color="text.secondary">Rule-generated from the system estimate; not a verified SGT-400 work order. {part?'Selection does not imply component attribution.':''}</Typography>
+        <Typography variant="caption" color="text.secondary">{demo?"Example recommendation, not a maintenance instruction.":"Rule-generated from the system estimate; not a verified SGT-400 work order."} {part?'Selection does not imply component attribution.':''}</Typography>
         {!only&&<Button component={RouterLink} to={modulePath('pdm',selected)} size="small" sx={{mt:1}}>Open PdM</Button>}
       </Paper>}
     </Box>

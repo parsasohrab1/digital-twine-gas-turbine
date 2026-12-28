@@ -5,7 +5,7 @@ jest.mock('../app/store', () => {
   const state = { auth: { token: null } };
   return {
     __setState: (s) => Object.assign(state, s),
-    store: { getState: () => state },
+    store: { getState: () => state, dispatch: jest.fn() },
   };
 });
 
@@ -54,10 +54,24 @@ describe('apiClient', () => {
   test('401 response clears credentials and rejects', async () => {
     localStorage.setItem('token', 't');
     localStorage.setItem('user', 'u');
-    const error = { response: { status: 401 } };
+    const { __setState: setState, store } = require('../app/store');
+    setState({auth:{token:'t'}});
+    const error = { response: { status: 401 }, config:{headers:{Authorization:'Bearer t'}} };
     await expect(responseRejected(error)).rejects.toBe(error);
     expect(localStorage.getItem('token')).toBeNull();
     expect(localStorage.getItem('user')).toBeNull();
+    expect(store.dispatch).toHaveBeenCalledWith({type:'auth/sessionExpired'});
+    expect(window.location.pathname).not.toBe('/login');
+  });
+
+  test('demo request never carries the auth token and a guest 401 does not clear active session', async () => {
+    const { __setState: setState, store } = require('../app/store');
+    setState({auth:{token:'new'}});
+    const result = requestFulfilled({url:'/demo/dvr',headers:{Authorization:'Bearer old'}});
+    expect(result.headers.Authorization).toBeUndefined();
+    const error = {response:{status:401},config:{headers:{Authorization:'Bearer old'}}};
+    await expect(responseRejected(error)).rejects.toBe(error);
+    expect(store.dispatch).not.toHaveBeenCalled();
   });
 
   test('non-401 response errors are rejected unchanged', async () => {

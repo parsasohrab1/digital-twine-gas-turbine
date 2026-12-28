@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 const apiTarget = process.env.TURBINE_API_TARGET || 'http://127.0.0.1:5000';
-const proxy = { '/api': {target:apiTarget, changeOrigin:true}, '/socket.io': {target:apiTarget, ws:true, changeOrigin:true} };
+const demoTarget = process.env.TURBINE_DEMO_API_TARGET || apiTarget;
+const proxy = { '/api/demo': {target:demoTarget, changeOrigin:true}, '/api': {target:apiTarget, changeOrigin:true}, '/socket.io': {target:apiTarget, ws:true, changeOrigin:true} };
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -15,8 +16,6 @@ export default defineConfig({
   // Exclude markdown files from being processed
   build: {
     rollupOptions: {
-      preview: { proxy },
-  // Exclude markdown files from build
       external: (id) => {
         return id.endsWith('.md') || id.includes('/docs/') || id.includes('README')
       }

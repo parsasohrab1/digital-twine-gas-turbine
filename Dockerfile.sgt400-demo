@@ -1,0 +1,8 @@
+FROM python:3.11-slim
+WORKDIR /app
+RUN pip install --no-cache-dir Flask==3.1.2 gunicorn==23.0.0
+COPY backend/api/routes/demo_routes.py /app/demo_routes.py
+RUN useradd --create-home demo
+USER demo
+EXPOSE 5181
+CMD ["gunicorn","--bind","0.0.0.0:5181","--workers","1","demo_routes:create_demo_app()"]

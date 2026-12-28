@@ -1,7 +1,7 @@
 // src/App.jsx
 
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import AppRouter from './routes/AppRouter';
 import Notifier from './components/common/Notifier';
@@ -17,6 +17,7 @@ import { updateRtoSuggestion } from './features/rto/rtoSlice';
 
 function App() {
   const dispatch = useDispatch();
+  const authenticated = useSelector(state => Boolean(state.auth?.isAuthenticated && state.auth?.token));
 
   // Callbacks for RTM data
   const handleNewData = useCallback((dataPoint) => {
@@ -59,7 +60,7 @@ function App() {
     'new_alert': handleNewAlert,
     'new_rto_suggestion': handleNewRtoSuggestion, 
   }), [handleNewData, handleNewAlert, handleNewRtoSuggestion]);
-  const { isConnected } = useWebSocket(handlers);
+  const { isConnected } = useWebSocket(handlers, authenticated);
 
   // Syncs connection status to the Redux store
   useEffect(() => {
