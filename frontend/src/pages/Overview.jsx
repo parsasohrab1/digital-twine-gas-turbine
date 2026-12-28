@@ -168,6 +168,40 @@ const SystemOverview = () => {
           </Paper>
         </Grid>
       </Grid>
+
+      {/* Verified model validation metrics from results/trl5/validation_results.json */}
+      <Paper elevation={3} sx={{ p: 2, mt: 3 }}>
+        <Typography variant="h6" gutterBottom sx={{ color: '#8BC34A' }}>
+          Model Validation Results (Held-out Test Set)
+        </Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+          Random Forest · UCI Gas Turbine CO and NOx dataset · chronological 60/40 split · 14,694 test records.
+          R² is a goodness-of-fit metric, not an accuracy percentage.
+        </Typography>
+        <Grid container spacing={2}>
+          {[
+            { name: 'TEY', r2: 0.9848617516909346, mae: 1.450831247447936, rmse: 1.8623936561886205, unit: 'TEY units', status: 'Strong fit', color: '#4CAF50' },
+            { name: 'CO', r2: 0.5153094946350453, mae: 0.9395336170630494, rmse: 1.5189736819093989, unit: 'mg/m³', status: 'Moderate fit', color: '#EDB44D' },
+            { name: 'NOx', r2: -0.32454374502917416, mae: 10.673396149108477, rmse: 12.206996180044538, unit: 'mg/m³', status: 'Needs improvement', color: '#E57373' },
+          ].map((metric) => (
+            <Grid key={metric.name} size={{ xs: 12, md: 4 }}>
+              <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle1" fontWeight={700}>{metric.name}</Typography>
+                  <Chip size="small" label={metric.status} sx={{ color: metric.color, borderColor: metric.color }} variant="outlined" />
+                </Box>
+                <Typography variant="caption" color="text.secondary">R² (test)</Typography>
+                <Typography variant="h4" sx={{ color: metric.color, my: 0.5 }}>{metric.r2.toFixed(4)}</Typography>
+                <Typography variant="body2">MAE: {metric.mae.toFixed(3)} {metric.unit}</Typography>
+                <Typography variant="body2">RMSE: {metric.rmse.toFixed(3)} {metric.unit}</Typography>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+        <Typography variant="caption" display="block" sx={{ mt: 2, color: 'text.secondary' }}>
+          Source: results/trl5/validation_results.json · Evaluation timestamp: 2026-11-08. Historical benchmark data; not live turbine telemetry.
+        </Typography>
+      </Paper>
     </Box>
   );
 };

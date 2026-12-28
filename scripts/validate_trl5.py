@@ -164,6 +164,11 @@ def run_validation():
     print("Training Emissions Monitor (Random Forest)...")
     monitor = EmissionsMonitor()
     
+    # REPRODUCIBILITY WARNING:
+    # results/trl5/validation_results.json archives metrics for Random Forest
+    # metadata n_estimators=100 and max_depth=20. This current call below uses
+    # 200 estimators and unlimited depth; its metrics are a NEW run and must not
+    # be presented as the archived dashboard values unless revalidated.
     train_metrics = monitor.train(
         X_train, y_train,
         model_type='random_forest',

@@ -1,5 +1,9 @@
 name: CI/CD Pipeline
 
+permissions:
+  contents: read
+  packages: write
+
 on:
   push:
     branches: [ main, develop ]
@@ -53,6 +57,16 @@ jobs:
         file: ./coverage.xml
         fail_ci_if_error: false
 
+    - name: Upload backend coverage report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: backend-coverage
+        path: |
+          htmlcov/
+          coverage.xml
+        if-no-files-found: warn
+
   frontend-tests:
     name: Frontend Tests
     runs-on: ubuntu-latest
@@ -81,7 +95,15 @@ jobs:
     - name: Run tests
       run: |
         cd frontend
-        npm test -- --passWithNoTests
+        npm run test:coverage
+
+    - name: Upload frontend coverage report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: frontend-coverage
+        path: frontend/coverage/
+        if-no-files-found: warn
 
     - name: Build frontend
       run: |
@@ -127,18 +149,37 @@ jobs:
       run: |
         docker build -t gas-turbine-digital-twin:latest .
 
-  deploy-production:
-    name: Deploy to Production
+  publish-image:
+    name: Publish Container Image (CD)
     runs-on: ubuntu-latest
     needs: [docker-build]
     if: github.ref == 'refs/heads/main' && success()
-
+    permissions:
+      contents: read
+      packages: write
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-
-    - name: Deploy notification
-      run: |
-        echo "Deployment to production would happen here"
-        echo "Branch: ${{ github.ref }}"
-        echo "Commit: ${{ github.sha }}"
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    - name: Log in to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    - name: Generate image metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ghcr.io/${{ github.repository_owner }}/gas-turbine-digital-twin
+        tags: |
+          type=raw,value=latest
+          type=sha
+    - name: Build and publish image
+      uses: docker/build-push-action@v6
+      with:
+        context: .
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}

@@ -4,8 +4,15 @@ TRL5 Validated Emissions Monitoring Module
 This module provides TEY (Turbine Energy Yield), NOx, and CO emissions prediction
 for gas turbines, validated on real UCI data with chronological train/test splits.
 
-Scope: Energy and emissions regression monitoring only. 
+Scope: Energy and emissions regression monitoring only.
 NOT validated: fault detection, RUL prediction, or control optimization.
+
+VALIDATION SNAPSHOT (held-out chronological test set; see results/trl5/validation_results.json):
+- TEY: R2=0.9849, MAE=1.4508 MW, RMSE=1.8624 MW.
+- CO:  R2=0.5153, MAE=0.9395 mg/m3, RMSE=1.5190 mg/m3.
+- NOX: R2=-0.3245, MAE=10.6734 mg/m3, RMSE=12.2070 mg/m3 (below mean-baseline R2; not reliable).
+These are regression metrics, NOT accuracy percentages, and come from historical UCI data (2011-2015), not live turbine telemetry.
+IMPORTANT REPRODUCIBILITY NOTE: the archived JSON records n_estimators=100/max_depth=20, while the current scripts/validate_trl5.py training call uses n_estimators=200/max_depth=None. Do not claim the archived metrics are reproduced by the current script until the configuration is aligned and validation is rerun.
 """
 import numpy as np
 import pandas as pd
