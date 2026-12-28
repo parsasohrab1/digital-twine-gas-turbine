@@ -22,7 +22,7 @@ const Optimization = React.lazy(() => import('../pages/Optimization.jsx'));
 const Maintenance = React.lazy(() => import('../pages/Maintenance.jsx'));
 const Alarms = React.lazy(() => import('../pages/Alarms.jsx'));
 const Control = React.lazy(() => import('../pages/Control.jsx'));
-const ThreeDAnalysis = React.lazy(() => import('../pages/ThreeDAnalysis.jsx'));
+const DigitalTwinPage = React.lazy(() => import('../pages/DigitalTwinPage.jsx'));
 const Checklist = React.lazy(() => import('../pages/Checklist.jsx'));
 const GraphAnalysis = React.lazy(() => import('../pages/GraphAnalysis.jsx'));
 const Connection = React.lazy(() => import('../pages/Connection.jsx'));
@@ -66,7 +66,7 @@ const AppRouter = () => {
             <Route path="checklist" element={<Checklist />} />
             <Route path="alarms" element={<Alarms />} />
             <Route path="graph-analysis" element={<GraphAnalysisPage />} />
-            <Route path="3d-analysis" element={<ThreeDAnalysis />} />
+            <Route path="3d-analysis" element={<DigitalTwinPage />} />
             <Route path="real-time-op" element={<RealTimeOptimizationPage />} />
             <Route path="pdm" element={<PDMPage />} />
             <Route path="dvr" element={<Monitoring />} />

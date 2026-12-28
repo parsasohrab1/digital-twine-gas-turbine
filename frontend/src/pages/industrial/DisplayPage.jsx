@@ -8,6 +8,7 @@ import { Box, Grid, Typography, Paper, Select, MenuItem, FormControl, InputLabel
 import CircularGauge from '../../components/gauges/CircularGauge';
 import LinearGauge from '../../components/gauges/LinearGauge';
 import apiClient from '../../api/apiClient';
+import DigitalTwinExplodedPanel from '../../components/3d/DigitalTwinExplodedPanel';
 
 const DisplayPage = () => {
   const [sensorData, setSensorData] = useState({
@@ -100,6 +101,7 @@ const DisplayPage = () => {
 
   return (
     <Box sx={{ width: '100%', height: '100%' }}>
+      <Box sx={{ mb: 3 }}><DigitalTwinExplodedPanel compact /></Box>
       {/* Top Controls */}
       <Box
         sx={{

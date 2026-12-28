@@ -21,3 +21,9 @@ Run `kubectl port-forward -n gas-turbine service/gas-turbine-frontend 8180:80`, 
 
 Run `kubectl port-forward -n gas-turbine service/influxdb 8086:8086`, then open:
 - http://localhost:8086/health
+
+## Dashboard and 3D digital twin
+- The frontend image serves the built React application through k8s/spa_server.py, including SPA fallback for direct navigation to /dashboard and /3d-analysis.
+- The main dashboard includes the compact exploded 3D gas-turbine panel; /3d-analysis opens its full view.
+- The model uses Three.js/WebGL and reads authenticated RUL/PDM, RTO, and DVR endpoints from the existing API client.
+- Local access: http://localhost:8180/ and http://localhost:8180/3d-analysis after port-forwarding the frontend Service.

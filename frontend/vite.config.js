@@ -11,6 +11,11 @@ export default defineConfig({
   // Exclude markdown files from being processed
   build: {
     rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'three-vendor';
+        }
+      },
       // Exclude markdown files from build
       external: (id) => {
         return id.endsWith('.md') || id.includes('/docs/') || id.includes('README')
