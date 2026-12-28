@@ -121,3 +121,18 @@ RTO_CONSTRAINTS = {
     "MAX_POWER_CONSUMPTION": 8000,  # Max allowed power (kW)
     "MIN_EFFICIENCY": 0.75,  # Minimum acceptable efficiency
 }
+
+# --- Vibration prediction (Transformer + calibrated temporal hybrid) ---
+VIBRATION_TRANSFORMER_MODEL_PATH = "artifacts/farid_kaki_vibration_transformer.onnx"
+VIBRATION_HYBRID_MODEL_PATH = "artifacts/vibration_hybrid_regressor.joblib"
+VIBRATION_SCALER_MEAN_PATH = "artifacts/scaler_mean.npy"
+VIBRATION_SCALER_SCALE_PATH = "artifacts/scaler_scale.npy"
+VIBRATION_WINDOW_SIZE = 60
+VIBRATION_INPUT_FEATURES = [
+    "Pressure_In",
+    "Temperature_In",
+    "Flow_Rate",
+    "Pressure_Out",
+    "Temperature_Out",
+    "Efficiency",
+]

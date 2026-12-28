@@ -151,6 +151,10 @@ class MLflowTracker:
 
     def get_latest_model_version(self, model_name: str) -> Optional[Dict]:
         """Get latest version of a model from MLflow."""
+        # Fail closed when tracking is unavailable; do not query a remote URI
+        # with an absent experiment identifier.
+        if self.experiment_id is None:
+            return None
         try:
             runs = mlflow.search_runs(
                 experiment_ids=[self.experiment_id],

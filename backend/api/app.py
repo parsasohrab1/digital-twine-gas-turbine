@@ -1,4 +1,11 @@
 import os
+
+# Patch cooperative I/O before importing Flask, Kafka, or other socket users.
+is_testing = os.getenv("TESTING", "false").lower() == "true"
+if not is_testing:
+    import eventlet
+    eventlet.monkey_patch()
+
 import logging
 import json
 import uuid
@@ -7,17 +14,11 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from backend.core import config
 
-# Only import eventlet and socketio if not in testing mode
-is_testing = os.getenv("TESTING", "false").lower() == "true"
-
 if not is_testing:
-    import eventlet
     from flask_socketio import SocketIO
     from kafka import KafkaConsumer
     from kafka.errors import NoBrokersAvailable
-    eventlet.monkey_patch()
 else:
-    # Mock for testing
     SocketIO = None
     KafkaConsumer = None
     NoBrokersAvailable = Exception
@@ -195,13 +196,8 @@ def create_app():
         logging.info("Pre-loading machine learning models...")
         logging.info("✅ All models loaded successfully.")
 
-    # Start Prometheus metrics server (skip in testing)
-    if not is_testing:
-        try:
-            from backend.core.metrics import start_metrics_server
-            start_metrics_server(port=8000)
-        except Exception as e:
-            logging.warning(f"Could not start metrics server: {e}")
+    # Metrics are exposed by the dedicated Prometheus service; avoid starting
+    # a second threaded HTTP server inside the eventlet worker.
 
     # Register Blueprints
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
@@ -232,9 +228,9 @@ if not is_testing and SocketIO:
         app, cors_allowed_origins="http://localhost:5173", async_mode="eventlet"
     )
     
-    # Start Kafka listeners as background tasks
+    # Kafka sockets are eventlet-patched before import, so listeners yield
+    # cooperatively and do not block the HTTP/WebSocket worker.
     eventlet.spawn(kafka_alert_listener)
-    # Replace kafka_raw_data_listener with the new processed data listener
     eventlet.spawn(kafka_processed_data_listener)
     eventlet.spawn(rto_suggestion_listener)
 else:

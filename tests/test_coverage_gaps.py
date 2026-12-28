@@ -1,4 +1,4 @@
-"""
+﻿"""
 Targeted coverage tests for remaining branches in the core algorithm modules:
 Bayesian sampling path (mocked pymc), environment edge cases, Digital Twin
 optional models and stability checks, OPC-UA executor helpers and bound
@@ -71,7 +71,7 @@ def test_bayesian_sampling_failure_falls_back():
     import backend.ml.bayesian_inference as bi
 
     fake_pm = _fake_pymc_module("Power_Consumption")
-    fake_pm.sample = MagicMock(side_effect=RuntimeError("sampling failed"))
+    fake_pm.Model = MagicMock(side_effect=RuntimeError("model initialization failed"))
     with patch.object(bi, "PYMC_AVAILABLE", True), \
          patch.object(bi, "pm", fake_pm, create=True):
         est = bi.BayesianSensorEstimator()

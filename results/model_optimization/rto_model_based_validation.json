@@ -1,0 +1,79 @@
+{
+  "dataset": "datasets/MASTER_DATASET.csv",
+  "dataset_provenance": "generated/synthetic project dataset; not measured field telemetry",
+  "method": "301-point constrained grid search over learned load-factor response models",
+  "split": {
+    "method": "chronological 80/20",
+    "train_rows": 80000,
+    "test_rows": 20000,
+    "evaluation_rows": 600
+  },
+  "optimal_grid_point": {
+    "load_factor": 0.95,
+    "score": 1.9545467967534604,
+    "efficiency": 0.847777450006209,
+    "power": 5134.593826137042,
+    "vibration": 1.0010771864567243,
+    "violations": {
+      "vibration": false,
+      "power": false,
+      "efficiency": false
+    }
+  },
+  "dynamics_model_holdout_metrics": {
+    "Efficiency": {
+      "mae": 0.005045488435443956,
+      "rmse": 0.0063314401880270954,
+      "r2": 0.821225848120425
+    },
+    "Power_Consumption": {
+      "mae": 198.5039839369954,
+      "rmse": 243.08620954395377,
+      "r2": 0.4152593541832953
+    },
+    "Vibration": {
+      "mae": 0.1936600910854148,
+      "rmse": 0.21798301530753003,
+      "r2": -4.061505544705746e-05
+    }
+  },
+  "model_based_grid_optimizer": {
+    "mean_reward_per_step": 1.9545467385253972,
+    "total_reward": 1170.773496376713,
+    "steps": 599,
+    "load_factor_min": 0.95,
+    "load_factor_max": 0.95,
+    "load_factor_mean": 0.9500000000000001,
+    "mae_vs_grid_optimum": 0.0,
+    "constraint_violations": {
+      "vibration": 0,
+      "power": 0,
+      "efficiency": 0
+    },
+    "e_stops": 0
+  },
+  "shipped_ppo_artifact": {
+    "mean_reward_per_step": 0.03118615119777715,
+    "total_reward": 18.680504567468514,
+    "steps": 599,
+    "load_factor_min": 0.5358911126852035,
+    "load_factor_max": 0.5753411000434425,
+    "load_factor_mean": 0.5562337586522405,
+    "mae_vs_grid_optimum": 0.39376624134775967,
+    "constraint_violations": {
+      "vibration": 0,
+      "power": 0,
+      "efficiency": 0
+    },
+    "e_stops": 0
+  },
+  "checks": {
+    "grid_actions_inside_physical_envelope": true,
+    "grid_action_is_finite": true,
+    "grid_prediction_has_zero_constraint_violations": true,
+    "dynamics_models_all_r2_above_0_50": false,
+    "grid_optimizer_has_zero_simulated_violations": true,
+    "grid_optimizer_has_zero_e_stops": true
+  },
+  "status": "FAILED"
+}

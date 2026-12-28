@@ -18,9 +18,13 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import (
+    mean_absolute_error, mean_squared_error, r2_score, median_absolute_error,
+    explained_variance_score, max_error,
+)
 from typing import Dict, Tuple, Optional
 import pickle
+import joblib
 import json
 from pathlib import Path
 
@@ -41,6 +45,8 @@ class EmissionsMonitor:
     def __init__(self):
         self.models = {}
         self.scalers = {}
+        self.imputers = {}
+        self.bias_corrections = {}
         self.feature_names = None
         self.target_names = ['TEY', 'NOX', 'CO']
         self.metadata = {
@@ -103,6 +109,7 @@ class EmissionsMonitor:
             # Store model and scaler
             self.models[target] = model
             self.scalers[target] = scaler
+            self.imputers[target] = None
             
             # Compute training metrics
             y_pred_train = model.predict(X_scaled)
@@ -134,8 +141,25 @@ class EmissionsMonitor:
         
         predictions = {}
         for target in self.target_names:
-            X_scaled = self.scalers[target].transform(X[self.feature_names])
-            predictions[target] = self.models[target].predict(X_scaled)
+            target_features = (
+                self.feature_names.get(target, [])
+                if isinstance(self.feature_names, dict)
+                else self.feature_names
+            )
+            input_frame = X.copy()
+            missing_features = [name for name in target_features if name not in input_frame.columns]
+            if missing_features == ["TEY"] and "TEY" in predictions:
+                input_frame["TEY"] = predictions["TEY"]
+            elif missing_features:
+                raise ValueError(
+                    f"Missing required features for {target}: {missing_features}"
+                )
+            values = input_frame[target_features].to_numpy(dtype=float)
+            imputer = self.imputers.get(target)
+            if imputer is not None:
+                values = imputer.transform(values)
+            X_scaled = self.scalers[target].transform(values)
+            predictions[target] = self.models[target].predict(X_scaled) - float(self.bias_corrections.get(target, 0.0))
         
         return pd.DataFrame(predictions, index=X.index)
     
@@ -154,12 +178,55 @@ class EmissionsMonitor:
         metrics = {}
         
         for target in self.target_names:
+            actual = np.asarray(y[target], dtype=float)
+            predicted = np.asarray(y_pred[target], dtype=float)
+            error = predicted - actual
+            absolute_error = np.abs(error)
+            centered = actual - np.mean(actual)
+            centered_abs_sum = max(float(np.sum(np.abs(centered))), 1e-8)
+            centered_sq_sum = max(float(np.sum(centered ** 2)), 1e-8)
+            relative_floor = max(float(np.median(np.abs(actual))) * 0.01, 1e-8)
+            relative_error = absolute_error / np.maximum(np.abs(actual), relative_floor)
+            corr = float(np.corrcoef(actual, predicted)[0, 1]) if len(actual) > 1 and np.std(actual) > 0 and np.std(predicted) > 0 else 0.0
+            naive_scale = self.metadata.get('naive_scale', {}).get(target, {})
+            mae_scale = float(naive_scale.get('mae_scale', 0.0) or 0.0)
+            mse_scale = float(naive_scale.get('mse_scale', 0.0) or 0.0)
             metrics[target] = {
-                'mae': float(mean_absolute_error(y[target], y_pred[target])),
-                'rmse': float(np.sqrt(mean_squared_error(y[target], y_pred[target]))),
-                'r2': float(r2_score(y[target], y_pred[target])),
-                'mean_true': float(y[target].mean()),
-                'std_true': float(y[target].std())
+                'mae': float(mean_absolute_error(actual, predicted)),
+                'mse': float(mean_squared_error(actual, predicted)),
+                'rmse': float(np.sqrt(mean_squared_error(actual, predicted))),
+                'r2': float(r2_score(actual, predicted)),
+                'mape_pct': float(np.mean(absolute_error / np.maximum(np.abs(actual), 1e-8)) * 100.0),
+                'smape_pct': float(np.mean(2.0 * absolute_error / np.maximum(np.abs(actual) + np.abs(predicted), 1e-8)) * 100.0),
+                'median_absolute_error': float(median_absolute_error(actual, predicted)),
+                'explained_variance': float(explained_variance_score(actual, predicted)),
+                'max_absolute_error': float(max_error(actual, predicted)),
+                'mean_error_bias': float(np.mean(error)),
+                'wape_pct': float(np.sum(absolute_error) / max(np.sum(np.abs(actual)), 1e-8) * 100.0),
+                'nrmse_range_pct': float(np.sqrt(np.mean(error ** 2)) / max(float(np.ptp(actual)), 1e-8) * 100.0),
+                'nrmse_std_pct': float(np.sqrt(np.mean(error ** 2)) / max(float(np.std(actual)), 1e-8) * 100.0),
+                'nrmse_mean_pct': float(np.sqrt(np.mean(error ** 2)) / max(abs(float(np.mean(actual))), 1e-8) * 100.0),
+                'rae_pct': float(np.sum(absolute_error) / centered_abs_sum * 100.0),
+                'rrse_pct': float(np.sqrt(np.sum(error ** 2) / centered_sq_sum) * 100.0),
+                'p90_absolute_error': float(np.percentile(absolute_error, 90)),
+                'p95_absolute_error': float(np.percentile(absolute_error, 95)),
+                'residual_std': float(np.std(error, ddof=1)) if len(error) > 1 else 0.0,
+                'pearson_correlation': corr,
+                'accuracy_within_1pct': float(np.mean(relative_error <= 0.01) * 100.0),
+                'accuracy_within_5pct': float(np.mean(relative_error <= 0.05) * 100.0),
+                'accuracy_within_10pct': float(np.mean(relative_error <= 0.10) * 100.0),
+                'rmsle': float(np.sqrt(np.mean((np.log1p(predicted) - np.log1p(actual)) ** 2))) if np.all(actual >= 0) and np.all(predicted >= 0) else None,
+                'mase': float(np.mean(absolute_error) / max(mae_scale, 1e-8)) if mae_scale > 0 else None,
+                'rmsse': float(np.sqrt(np.mean(error ** 2) / max(mse_scale, 1e-8))) if mse_scale > 0 else None,
+                'median_ape_pct': float(np.median(relative_error) * 100.0),
+                'p99_absolute_error': float(np.percentile(absolute_error, 99)),
+                'bias_pct_of_mean': float(np.mean(error) / max(abs(float(np.mean(actual))), 1e-8) * 100.0),
+                'residual_q25': float(np.percentile(error, 25)),
+                'residual_q75': float(np.percentile(error, 75)),
+                'accuracy_within_20pct': float(np.mean(relative_error <= 0.20) * 100.0),
+                'mean_true': float(np.mean(actual)),
+                'std_true': float(np.std(actual, ddof=1)),
+                'n_samples': int(len(actual)),
             }
         
         return metrics
@@ -178,12 +245,23 @@ class EmissionsMonitor:
         if target not in self.models:
             raise ValueError(f"Model for {target} not found")
         
-        if not hasattr(self.models[target], 'feature_importances_'):
+        model = self.models[target]
+        importance_model = (
+            model.regressor_
+            if hasattr(model, 'regressor_') and hasattr(model.regressor_, 'feature_importances_')
+            else model
+        )
+        if not hasattr(importance_model, 'feature_importances_'):
             raise ValueError("Model does not support feature importance")
-        
+
+        target_features = (
+            self.feature_names.get(target, [])
+            if isinstance(self.feature_names, dict)
+            else self.feature_names
+        )
         importance = pd.DataFrame({
-            'feature': self.feature_names,
-            'importance': self.models[target].feature_importances_
+            'feature': target_features,
+            'importance': importance_model.feature_importances_
         }).sort_values('importance', ascending=False)
         
         return importance.head(top_n)
@@ -193,6 +271,8 @@ class EmissionsMonitor:
         save_data = {
             'models': self.models,
             'scalers': self.scalers,
+            'imputers': self.imputers,
+            'bias_corrections': self.bias_corrections,
             'feature_names': self.feature_names,
             'target_names': self.target_names,
             'metadata': self.metadata
@@ -205,12 +285,14 @@ class EmissionsMonitor:
     @classmethod
     def load(cls, filepath: str) -> 'EmissionsMonitor':
         """Load trained model from disk."""
-        with open(filepath, 'rb') as f:
-            save_data = pickle.load(f)
+        # joblib.load supports both the compressed training bundle and legacy pickle saves.
+        save_data = joblib.load(filepath)
         
         monitor = cls()
         monitor.models = save_data['models']
         monitor.scalers = save_data['scalers']
+        monitor.imputers = save_data.get('imputers', {})
+        monitor.bias_corrections = save_data.get('bias_corrections', {})
         monitor.feature_names = save_data['feature_names']
         monitor.target_names = save_data['target_names']
         monitor.metadata = save_data['metadata']

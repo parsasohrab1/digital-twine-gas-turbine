@@ -1,10 +1,10 @@
-#!/bin/bash
+﻿#!/bin/bash
 # Generate self-signed SSL certificates for Kafka TLS/SSL
 # For production, use certificates from a trusted CA
 
 set -e
 
-CERT_DIR="kafka_certs"
+CERT_DIR="kafka/certs"
 mkdir -p $CERT_DIR
 
 # Generate CA key and certificate
@@ -40,7 +40,6 @@ keytool -keystore $CERT_DIR/kafka.client.truststore.jks -alias CARoot -import -f
 # Export CA certificate in PEM format for Python
 openssl x509 -in $CERT_DIR/ca-cert -out $CERT_DIR/ca-cert.pem -outform PEM
 
-echo "✅ Certificates generated successfully in $CERT_DIR/"
-echo "⚠️  Note: These are self-signed certificates for development only!"
-echo "⚠️  For production, use certificates from a trusted CA!"
-
+echo "âœ… Certificates generated successfully in $CERT_DIR/"
+echo "âš ï¸  Note: These are self-signed certificates for development only!"
+echo "âš ï¸  For production, use certificates from a trusted CA!"

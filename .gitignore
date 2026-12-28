@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.pyc
 .venv/
@@ -40,3 +40,7 @@ data/uci/
 
 # Large model files (regenerate with validate_trl5.py)
 results/**/*.pkl
+
+# Local Kafka certificates and private keys (never commit)
+kafka/certs/*
+!kafka/certs/.gitkeep

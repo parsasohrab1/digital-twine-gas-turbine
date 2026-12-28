@@ -1,4 +1,4 @@
-"""
+﻿"""
 Kafka SSL/TLS configuration helpers.
 Provides utilities for secure Kafka connections.
 """
@@ -20,7 +20,7 @@ def get_kafka_ssl_context() -> Optional[ssl.SSLContext]:
     Returns:
         SSL context if certificates are configured, None otherwise
     """
-    cert_dir = os.getenv("KAFKA_CERT_DIR", "kafka_certs")
+    cert_dir = os.getenv("KAFKA_CERT_DIR", "kafka/certs")
     ca_cert_path = os.path.join(cert_dir, "ca-cert.pem")
     
     # Check if SSL is enabled
@@ -134,4 +134,3 @@ def create_secure_kafka_producer(
     except KafkaError as e:
         logger.error(f"Error creating Kafka producer: {e}")
         raise
-

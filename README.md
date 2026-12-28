@@ -1,5 +1,7 @@
+﻿> **Project navigation:** See [PROJECT_MAP.md](PROJECT_MAP.md) for the full-stack folder map, service locations, data classification and test entry points.
 
-# **Software Requirements Specification (SRS) – Industrial Gas Turbine Compressor Dashboard**
+
+# **Software Requirements Specification (SRS) â€“ Industrial Gas Turbine Compressor Dashboard**
 **Version:** **11.0 (Final Comprehensive Requirements)**
 
 ---
@@ -54,7 +56,7 @@ The architecture is centered around **Kafka** for high-throughput streaming and 
 
 ## **3. Functional Requirements**
 
-### **3.1 Real-Time Monitoring (RTM) – Dual-Layer**
+### **3.1 Real-Time Monitoring (RTM) â€“ Dual-Layer**
 - **FR-311 (Cloud RTM):** Display live Sensor Data from **InfluxDB** with $\le 1$ second latency.
 - **FR-312 (Edge AI RTM):** **RTM** Anomaly Detection models **shall** be deployed on **Edge Devices** (ONNX format) for local inference ($\le 100 \text{ms}$).
 
@@ -66,7 +68,7 @@ The architecture is centered around **Kafka** for high-throughput streaming and 
 - **FR-331 (Validation):** The **DVR** module **shall** enforce real-time **Data Quality** checks (range, completeness) and detect faulty sensors.
 - **FR-332 (Reconciliation):** Reconcile data via **WLS** and publish the corrected stream back to the **Kafka** pipeline.
 
-### **3.4 Real-Time Optimization (RTO) – Closed-Loop with Digital Twin**
+### **3.4 Real-Time Optimization (RTO) â€“ Closed-Loop with Digital Twin**
 - **FR-341:** The **RTO** module **shall** calculate optimal control setpoints using **MPC** and RL.
 - **FR-342 (Digital Twin Validation):** The **RTO** output **shall** be simulated by the integrated **Digital Twin** to validate the predicted outcome **before** execution.
 - **FR-343 (Direct Control):** Upon validation and Engineer approval, the **RTO** module **shall** execute parameter changes via a secured **OPC-UA Client** in a **Closed-Loop** manner.
@@ -462,15 +464,15 @@ graph TB
     A --> C[Throughput Requirements]
     A --> D[Availability Requirements]
     
-    B --> E[Edge Processing: ≤100ms]
-    B --> F[Cloud RTM: ≤1s]
-    B --> G[API Response: ≤500ms]
+    B --> E[Edge Processing: â‰¤100ms]
+    B --> F[Cloud RTM: â‰¤1s]
+    B --> G[API Response: â‰¤500ms]
     
-    C --> H[Kafka: ≥10K msgs/sec]
-    C --> I[Database: ≥1K writes/sec]
+    C --> H[Kafka: â‰¥10K msgs/sec]
+    C --> I[Database: â‰¥1K writes/sec]
     
-    D --> J[System Uptime: ≥99.9%]
-    D --> K[Data Pipeline: ≥99.95%]
+    D --> J[System Uptime: â‰¥99.9%]
+    D --> K[Data Pipeline: â‰¥99.95%]
     
     style E fill:#e8f5e8
     style F fill:#e8f5e8

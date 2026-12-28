@@ -1,4 +1,4 @@
-services:
+﻿services:
   kafka:
     image: confluentinc/cp-kafka:7.5.0
     container_name: kafka
@@ -7,17 +7,18 @@ services:
       - "9093:9093"  # SSL port (optional)
     volumes:
       # Mount certificates directory if SSL is enabled
-      - ./kafka_certs:/etc/kafka/secrets:ro
+      - ./kafka/certs:/etc/kafka/secrets:ro
     environment:
       KAFKA_BROKER_ID: 1
+      KAFKA_HEAP_OPTS: '-Xms256M -Xmx512M'
       KAFKA_PROCESS_ROLES: 'broker,controller'
       CLUSTER_ID: '${KAFKA_CLUSTER_ID}'
       # Support both PLAINTEXT and SSL listeners
-      KAFKA_LISTENERS: 'PLAINTEXT://:9092,SSL://:9093,CONTROLLER://:9094'
+      KAFKA_LISTENERS: 'PLAINTEXT://:9092,CONTROLLER://:9094'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
-      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092,SSL://kafka:9093'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:9092'
       KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:9094'
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,SSL:SSL'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT'
       KAFKA_INTER_BROKER_LISTENER_NAME: '${KAFKA_INTER_BROKER_LISTENER:-PLAINTEXT}'
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_CREATE_TOPICS: "sensors-raw:1:1,sensors-validated:1:1,alerts:1:1"
@@ -61,7 +62,7 @@ services:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      - ./init:/docker-entrypoint-initdb.d
+      - ./mysql/init:/docker-entrypoint-initdb.d
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -160,7 +161,7 @@ services:
   pdm-batch-runner:
     build: .
     container_name: pdm-batch-runner
-    command: python backend/data_pipeline/pdm_batch.py
+    command: ["python", "-u", "-c", "from backend.data_pipeline.pdm_batch import main; main()"]
     environment:
       - PYTHONPATH=/app
     depends_on:
@@ -226,7 +227,6 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
-      - GF_INSTALL_PLUGINS=grafana-influxdb-datasource
     env_file:
       - .env
     depends_on:
@@ -240,16 +240,30 @@ services:
     ports:
       - "5001:5000"
     environment:
-      - MLFLOW_BACKEND_STORE_URI=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_DATABASE}
-      - MLFLOW_DEFAULT_ARTIFACT_ROOT=s3://mlflow-artifacts/
+      - MLFLOW_BACKEND_STORE_URI=sqlite:////mlflow/mlflow.db
+      - MLFLOW_DEFAULT_ARTIFACT_ROOT=file:///mlflow/artifacts
     volumes:
       - mlflow_data:/mlflow
+    command:
+      - "python3"
+      - "-m"
+      - "mlflow"
+      - "server"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "5000"
+      - "--workers"
+      - "1"
+      - "--backend-store-uri"
+      - "sqlite:////mlflow/mlflow.db"
+      - "--default-artifact-root"
+      - "file:///mlflow/artifacts"
     depends_on:
       - mysql
     env_file:
       - .env
     restart: unless-stopped
-
 volumes:
   influxdb_data:
   mysql_data:

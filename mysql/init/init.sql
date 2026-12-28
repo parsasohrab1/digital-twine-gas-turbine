@@ -1,4 +1,4 @@
--- init/init.sql
+﻿-- mysql/init/init.sql
 
 -- Create the application user with password from environment variable
 -- NOTE: The actual password should be set in the .env file
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS compressor_data (
     `vib_min` FLOAT,
     `vib_rms` FLOAT
 );
--- Add this at the end of init/init.sql
+-- Add this at the end of mysql/init/init.sql
 
 CREATE TABLE IF NOT EXISTS rul_predictions (
     id INT AUTO_INCREMENT PRIMARY KEY,
