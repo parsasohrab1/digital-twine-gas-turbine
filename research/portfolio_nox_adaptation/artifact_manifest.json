@@ -1,0 +1,44 @@
+{
+  "research_only": true,
+  "source_local_directory": "research-data/portfolio-gas-turbine/nox_adaptation",
+  "selected_artifact": "recent_only_hgb.joblib",
+  "artifacts": [
+    {
+      "filename": "pooled_hgb.joblib",
+      "sha256": "f2204af5342978af3142c576aaa760f892ac28d8ea53c2cbc5361bc04d6edc37",
+      "bytes": 146280,
+      "input_features": 9,
+      "selected": false
+    },
+    {
+      "filename": "pooled_ridge.joblib",
+      "sha256": "1c54e257bfc94d9053c2fa417616cfdc86c435cefcdcf60918cf5c2c0bd14a68",
+      "bytes": 1149,
+      "input_features": 9,
+      "selected": false
+    },
+    {
+      "filename": "recency_weighted_hgb.joblib",
+      "sha256": "2a531efda8e5fe5851530c308f20880922e29f7ba392e32a681de1949dd71f24",
+      "bytes": 145197,
+      "input_features": 9,
+      "selected": false
+    },
+    {
+      "filename": "recent_only_extra_trees.joblib",
+      "sha256": "fafe8814ec486cdf168b25d66f629d999c2c99bb7e2e0ca3d5752436f7718941",
+      "bytes": 5164602,
+      "input_features": 9,
+      "selected": false
+    },
+    {
+      "filename": "recent_only_hgb.joblib",
+      "sha256": "4d3c129494c77146eb91bf2e65cc785707ef6fcc32fd6857cf34050fb1330dd0",
+      "bytes": 136314,
+      "input_features": 9,
+      "selected": true
+    }
+  ],
+  "selected_repository_path": "models/recent_only_hgb.joblib",
+  "dataset_repository_path": "data/uci551.zip"
+}

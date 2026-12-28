@@ -1,0 +1,168 @@
+{
+  "dataset": "UCI 551 official 5 yearly CSVs; 36733 measured observations",
+  "sha256_by_year": {
+    "2011": "d87ceef9aa59533cc7d924d10de241b1b06ecd11f9b26bab59191ea0f8a76b9a",
+    "2012": "be54b9d0e1a7de40c55d32fa489e75de892b000c066b5a09f09a19124ee29100",
+    "2013": "13c437bb440ec2045bd12057e6654c41dd4107a661eac16ba2e878e897a08f9e",
+    "2014": "c2a03c92c9c3207aad0c6be7de8d9b5b4bfa4720ad0efb2c1f21b6cec4d3f3fa",
+    "2015": "9b08f35fde0d4b138232a605db4093c2b8bf9d6757e6f1fbd9534ad616c13591"
+  },
+  "features": [
+    "AT",
+    "AP",
+    "AH",
+    "AFDP",
+    "GTEP",
+    "TIT",
+    "TAT",
+    "TEY",
+    "CDP"
+  ],
+  "protocol": "rolling origin 2013 and 2014 validation, equal weight yearly MAE; then fit through 2014 and evaluate 2015 retrospectively. 2015 previously inspected in earlier experiment, not a fresh independent test. No test-year labels used for fit, model selection or calibration.",
+  "rows_by_year": {
+    "2011": 7411,
+    "2012": 7628,
+    "2013": 7152,
+    "2014": 7158,
+    "2015": 7384
+  },
+  "validation": {
+    "2013": {
+      "pooled_ridge": {
+        "mae_mg_m3": 7.631651023972534,
+        "rmse_mg_m3": 10.504708588418271,
+        "r2": 0.23970719181668287,
+        "bias_mg_m3": -2.702049340996743
+      },
+      "pooled_hgb": {
+        "mae_mg_m3": 5.680540289199919,
+        "rmse_mg_m3": 7.710852370714332,
+        "r2": 0.5903455839859904,
+        "bias_mg_m3": -1.6505631162945478
+      },
+      "recency_weighted_hgb": {
+        "mae_mg_m3": 5.641761839003382,
+        "rmse_mg_m3": 7.6819819342040265,
+        "r2": 0.593407440317836,
+        "bias_mg_m3": -1.6608098553323338
+      },
+      "recent_only_hgb": {
+        "mae_mg_m3": 5.458907021787054,
+        "rmse_mg_m3": 7.452414865490382,
+        "r2": 0.6173454241483557,
+        "bias_mg_m3": -1.0548309331925192
+      },
+      "recent_only_extra_trees": {
+        "mae_mg_m3": 5.381301187309668,
+        "rmse_mg_m3": 7.2636737687550745,
+        "r2": 0.6364823305769342,
+        "bias_mg_m3": -1.2613113751235703
+      },
+      "recent_median": {
+        "mae_mg_m3": 8.99792673378076,
+        "rmse_mg_m3": 12.359827250228097,
+        "r2": -0.052537712803965686,
+        "bias_mg_m3": -2.761398909395975
+      }
+    },
+    "2014": {
+      "pooled_ridge": {
+        "mae_mg_m3": 7.294140150343703,
+        "rmse_mg_m3": 9.175790002853491,
+        "r2": 0.15314972664115944,
+        "bias_mg_m3": 4.976396567647099
+      },
+      "pooled_hgb": {
+        "mae_mg_m3": 9.371871208092449,
+        "rmse_mg_m3": 10.787988806333763,
+        "r2": -0.17057885499639802,
+        "bias_mg_m3": 8.36632950368563
+      },
+      "recency_weighted_hgb": {
+        "mae_mg_m3": 8.876179484048501,
+        "rmse_mg_m3": 10.376480779715129,
+        "r2": -0.08297859399400909,
+        "bias_mg_m3": 7.912046786304841
+      },
+      "recent_only_hgb": {
+        "mae_mg_m3": 8.746018363486508,
+        "rmse_mg_m3": 10.482699857019812,
+        "r2": -0.1052639445516581,
+        "bias_mg_m3": 7.66101269558444
+      },
+      "recent_only_extra_trees": {
+        "mae_mg_m3": 9.10992489396598,
+        "rmse_mg_m3": 10.433424534357153,
+        "r2": -0.09489748653099062,
+        "bias_mg_m3": 8.165393870178189
+      },
+      "recent_median": {
+        "mae_mg_m3": 11.307795333892155,
+        "rmse_mg_m3": 13.15707083080216,
+        "r2": -0.7411577729853895,
+        "bias_mg_m3": 8.584114138027392
+      }
+    }
+  },
+  "mean_validation_mae": {
+    "pooled_ridge": 7.462895587158119,
+    "pooled_hgb": 7.526205748646184,
+    "recency_weighted_hgb": 7.258970661525941,
+    "recent_only_hgb": 7.102462692636781,
+    "recent_only_extra_trees": 7.245613040637824,
+    "recent_median": 10.152861033836459
+  },
+  "selected": "recent_only_hgb",
+  "retrospective_2015": {
+    "pooled_ridge": {
+      "mae_mg_m3": 7.671621010760875,
+      "rmse_mg_m3": 9.630500237584013,
+      "r2": 0.25153078387549066,
+      "bias_mg_m3": 5.369942618501093
+    },
+    "pooled_hgb": {
+      "mae_mg_m3": 9.083416092340492,
+      "rmse_mg_m3": 10.996610048028701,
+      "r2": 0.02412565732270744,
+      "bias_mg_m3": 8.053679608085616
+    },
+    "recency_weighted_hgb": {
+      "mae_mg_m3": 8.810269119730268,
+      "rmse_mg_m3": 10.787762799602296,
+      "r2": 0.060841209966480014,
+      "bias_mg_m3": 7.899029805186839
+    },
+    "recent_only_hgb": {
+      "mae_mg_m3": 7.083374462932049,
+      "rmse_mg_m3": 9.279134329043485,
+      "r2": 0.3051498206506078,
+      "bias_mg_m3": 4.951928544180125
+    },
+    "recent_only_extra_trees": {
+      "mae_mg_m3": 6.453913890867911,
+      "rmse_mg_m3": 8.38255190093585,
+      "r2": 0.4329403409307473,
+      "bias_mg_m3": 3.9697605858595004
+    },
+    "recent_median": {
+      "mae_mg_m3": 8.183549566630553,
+      "rmse_mg_m3": 11.148520891744914,
+      "r2": -0.0030226826211334767,
+      "bias_mg_m3": -0.6120094799566628
+    },
+    "pooled_median": {
+      "mae_mg_m3": 10.21624241603467,
+      "rmse_mg_m3": 12.233367015138784,
+      "r2": -0.20772556875992487,
+      "bias_mg_m3": 5.073490520043334
+    }
+  },
+  "prior_2015_extra_trees_mae_mg_m3": 12.281715341752145,
+  "prior_2015_median_mae_mg_m3": 11.371609154929581,
+  "runtime": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "sklearn": "1.8.0"
+  },
+  "limits": "One plant; previous test reused for remediation comparison; a new future-year/site is needed. Soft sensor only, no forecast, compliance, predictive maintenance, online drift update or TRL5 claim."
+}
