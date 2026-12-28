@@ -32,13 +32,13 @@ const useWebSocket = (eventHandlers) => {
     // Cleanup function when the component unmounts
     return () => {
       console.log('Cleaning up WebSocket listeners...');
-      webSocketClient.off('connect');
-      webSocketClient.off('disconnect');
+      webSocketClient.off('connect', onConnect);
+      webSocketClient.off('disconnect', onDisconnect);
       
       // Remove all custom event handlers
       for (const eventName in eventHandlers) {
         if (Object.hasOwnProperty.call(eventHandlers, eventName)) {
-          webSocketClient.off(eventName);
+          webSocketClient.off(eventName, eventHandlers[eventName]);
         }
       }
       

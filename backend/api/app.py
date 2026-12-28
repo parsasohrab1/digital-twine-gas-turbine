@@ -165,7 +165,11 @@ def create_app():
     # is_testing is already set at module level
     
     # CORS Configuration with proper security
-    allowed_origins = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+    allowed_origins = [origin.strip() for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:5173,http://localhost:5178,http://127.0.0.1:5178,http://localhost:3000",
+    ).split(",") if origin.strip()]
+    app.config["CORS_ALLOWED_ORIGINS"] = allowed_origins
     CORS(app, 
          resources={r"/api/*": {"origins": allowed_origins}},
          supports_credentials=True,
@@ -229,7 +233,7 @@ app = create_app()
 if not is_testing and SocketIO:
     import eventlet  # Import here to ensure it's available
     socketio = SocketIO(
-        app, cors_allowed_origins="http://localhost:5173", async_mode="eventlet"
+        app, cors_allowed_origins=app.config["CORS_ALLOWED_ORIGINS"], async_mode="eventlet"
     )
     
     # Start Kafka listeners as background tasks

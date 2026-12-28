@@ -1,353 +1,133 @@
-// src/components/3d/GasTurbineViewer.jsx
+// Real 3D WebGL scene with projected labels, ray picking and axial separation.
+import React, {useEffect, useRef, useState} from 'react';
+import * as THREE from 'three';
+import {Box, Button, IconButton, Tooltip, Typography, Stack} from '@mui/material';
+import {PlayArrow, Pause, ZoomIn, ZoomOut, Refresh, Download} from '@mui/icons-material';
+import {createTurbineScene, updateTurbineScene, disposeTurbine, pickComponent} from './turbineScene';
+import {COMPONENTS} from '../../features/twin/turbineCatalog';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Box, IconButton, Tooltip, Paper, Typography, Slider } from '@mui/material';
-import {
-  PlayArrow, Pause, RotateLeft, ZoomIn, ZoomOut, Fullscreen,
-  CameraAlt, ThreeDRotation, Refresh
-} from '@mui/icons-material';
+export default function GasTurbineViewer({onComponentSelect, selectedComponent, viewMode='exploded', explosion=.65, componentFocus='all', showHeatMap=false, showLabels=true, dvr=null, resetKey=0}) {
+  const canvas = useRef(null), host = useRef(null), engine = useRef(null), labelRefs = useRef({});
+  const shortNames = {inlet:'IGV',comp1:'Compressor 1',comp2:'Compressor 2',combustion:'Combustor',turbine1:'Gas generator',turbine2:'Power turbine',exhaust:'Exhaust',shaft:'Twin shafts',bearings:'Bearings'};
+  const [rotating, setRotating] = useState(false), [available, setAvailable] = useState(true);
+  const cameraState = useRef({yaw:.24, pitch:.27, zoom:1});
+  const animateRef = useRef(false), drag = useRef(null), redraw = useRef(()=>{});
+  const controls = useRef({});
+  controls.current = {viewMode, explosion, componentFocus, selectedComponent, showHeatMap, showLabels, dvr};
+  animateRef.current = rotating;
 
-const GasTurbineViewer = ({ onComponentSelect, selectedComponent }) => {
-  const canvasRef = useRef(null);
-  const [isRotating, setIsRotating] = useState(false);
-  // Rotation lives in a ref: the animation loop updates it per frame without
-  // re-rendering the whole component (state here caused an infinite
-  // setState -> effect -> setState loop that hung the test/CI environment).
-  const rotationRef = useRef({ x: 0, y: 0, z: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [rotationSpeed, setRotationSpeed] = useState(0.5);
-  const animationRef = useRef(null);
-
-  // Gas turbine components with positions (normalized 0-1)
-  const components = [
-    { id: 'inlet', name: 'Inlet Guide Vanes', x: 0.15, y: 0.5, color: '#2196F3' },
-    { id: 'comp1', name: 'Compressor Stage 1', x: 0.25, y: 0.5, color: '#4CAF50' },
-    { id: 'comp2', name: 'Compressor Stage 2', x: 0.35, y: 0.5, color: '#FF9800' },
-    { id: 'combustion', name: 'Combustion Chamber', x: 0.5, y: 0.5, color: '#F44336' },
-    { id: 'turbine1', name: 'Turbine Stage 1', x: 0.65, y: 0.5, color: '#9C27B0' },
-    { id: 'turbine2', name: 'Turbine Stage 2', x: 0.75, y: 0.5, color: '#E91E63' },
-    { id: 'exhaust', name: 'Exhaust System', x: 0.85, y: 0.5, color: '#00BCD4' },
-  ];
-
-  // Draw the gas turbine rotor
-  const drawTurbine = (ctx, width, height, rot, z) => {
-    ctx.clearRect(0, 0, width, height);
-    
-    // Apply transformations
-    ctx.save();
-    ctx.translate(width / 2, height / 2);
-    ctx.scale(z, z);
-    ctx.rotate((rot.z * Math.PI) / 180);
-    ctx.translate(-width / 2, -height / 2);
-
-    // Background
-    const gradient = ctx.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, '#1a1a1a');
-    gradient.addColorStop(1, '#2a2a2a');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-
-    // Main shaft (central axis)
-    const shaftGradient = ctx.createLinearGradient(width * 0.1, 0, width * 0.1, height);
-    shaftGradient.addColorStop(0, '#555');
-    shaftGradient.addColorStop(0.5, '#888');
-    shaftGradient.addColorStop(1, '#555');
-    ctx.fillStyle = shaftGradient;
-    ctx.fillRect(width * 0.1, height * 0.45, width * 0.8, height * 0.1);
-
-    // Draw compressor section (left side - multiple blade stages)
-    const compressorStages = 8;
-    for (let i = 0; i < compressorStages; i++) {
-      const x = width * (0.15 + i * 0.04);
-      const bladeCount = 12 + i * 2;
-      const radius = height * (0.35 - i * 0.02);
-      
-      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#4CAF50', rot.y + i * 10);
-    }
-
-    // Draw combustion chamber (middle)
-    const combustionX = width * 0.5;
-    const combustionRadius = height * 0.25;
-    const combustionGradient = ctx.createRadialGradient(
-      combustionX, height / 2, combustionRadius * 0.3,
-      combustionX, height / 2, combustionRadius
-    );
-    combustionGradient.addColorStop(0, '#FF6B35');
-    combustionGradient.addColorStop(0.5, '#F44336');
-    combustionGradient.addColorStop(1, '#D32F2F');
-    ctx.fillStyle = combustionGradient;
-    ctx.beginPath();
-    ctx.ellipse(combustionX, height / 2, combustionRadius, combustionRadius * 0.8, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Draw turbine section (right side - larger blades, fewer stages)
-    const turbineStages = 5;
-    for (let i = 0; i < turbineStages; i++) {
-      const x = width * (0.6 + i * 0.06);
-      const bladeCount = 8 + i;
-      const radius = height * (0.30 - i * 0.03);
-      
-      drawBladeStage(ctx, x, height / 2, radius, bladeCount, '#9C27B0', rot.y - i * 15);
-    }
-
-    // Draw exhaust (right end)
-    const exhaustGradient = ctx.createLinearGradient(width * 0.85, 0, width * 0.95, 0);
-    exhaustGradient.addColorStop(0, '#555');
-    exhaustGradient.addColorStop(1, '#888');
-    ctx.fillStyle = exhaustGradient;
-    ctx.beginPath();
-    ctx.moveTo(width * 0.85, height * 0.3);
-    ctx.lineTo(width * 0.95, height * 0.35);
-    ctx.lineTo(width * 0.95, height * 0.65);
-    ctx.lineTo(width * 0.85, height * 0.7);
-    ctx.closePath();
-    ctx.fill();
-
-    // Draw component hotspots
-    components.forEach(comp => {
-      const cx = width * comp.x;
-      const cy = height * comp.y;
-      const isSelected = selectedComponent === comp.id;
-      
-      ctx.fillStyle = isSelected ? '#FFFFFF' : comp.color;
-      ctx.beginPath();
-      ctx.arc(cx, cy, isSelected ? 12 : 8, 0, Math.PI * 2);
-      ctx.fill();
-      
-      if (isSelected) {
-        ctx.strokeStyle = '#8BC34A';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      }
-
-      // Draw label
-      if (isSelected) {
-        ctx.fillStyle = '#8BC34A';
-        ctx.font = 'bold 14px Arial';
-        ctx.fillText(comp.name, cx + 15, cy - 10);
-      }
-    });
-
-    ctx.restore();
-  };
-
-  // Draw a single blade stage
-  const drawBladeStage = (ctx, x, y, radius, bladeCount, color, angleOffset) => {
-    ctx.save();
-    ctx.translate(x, y);
-    
-    for (let i = 0; i < bladeCount; i++) {
-      const angle = ((i / bladeCount) * Math.PI * 2) + (angleOffset * Math.PI / 180);
-      const x1 = Math.cos(angle) * radius * 0.5;
-      const y1 = Math.sin(angle) * radius * 0.5;
-      const x2 = Math.cos(angle) * radius;
-      const y2 = Math.sin(angle) * radius;
-      
-      const bladeGradient = ctx.createLinearGradient(x1, y1, x2, y2);
-      bladeGradient.addColorStop(0, color);
-      bladeGradient.addColorStop(1, '#555');
-      
-      ctx.strokeStyle = bladeGradient;
-      ctx.lineWidth = 3;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
-      ctx.stroke();
-    }
-    
-    ctx.restore();
-  };
-
-  // Animation loop
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
-
-    const animate = () => {
-      if (isRotating) {
-        rotationRef.current = {
-          ...rotationRef.current,
-          y: rotationRef.current.y + rotationSpeed
-        };
-      }
-
-      drawTurbine(ctx, width, height, rotationRef.current, zoom);
-      animationRef.current = requestAnimationFrame(animate);
-    };
-
-    animate();
-
-    return () => {
-      if (animationRef.current) {
-        cancelAnimationFrame(animationRef.current);
-      }
-    };
-  }, [zoom, isRotating, rotationSpeed, selectedComponent]);
-
-  // Handle canvas click for component selection
-  const handleCanvasClick = (e) => {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-
-    // Check if click is near a component
-    for (const comp of components) {
-      const distance = Math.sqrt(
-        Math.pow(x - comp.x, 2) + Math.pow(y - comp.y, 2)
-      );
-      if (distance < 0.05) {
-        onComponentSelect(comp.id);
-        return;
-      }
+    if (!canvas.current) return;
+    let renderer;
+    try {
+      // Avoid noisy jsdom WebGL errors, but always show a meaningful failure state.
+      if (!window.WebGL2RenderingContext) throw new Error('WebGL2 unavailable');
+      renderer = new THREE.WebGLRenderer({canvas:canvas.current, antialias:true, alpha:false});
+    } catch {
+      setAvailable(false);
+      return;
     }
+    setAvailable(true);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor('#101d29');
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight('#e1f4ff','#405668',2.6));
+    const key = new THREE.DirectionalLight('#fff4e5',3);
+    key.position.set(-4,9,5); scene.add(key);
+    const rim = new THREE.DirectionalLight('#6bc8ff',2.5);
+    rim.position.set(5,2,-6); scene.add(rim);
+    const {root, groups} = createTurbineScene();
+    scene.add(root);
+    const camera = new THREE.PerspectiveCamera(34,1,.1,100);
+    const raycaster = new THREE.Raycaster();
+    engine.current = {root, groups, camera, raycaster};
+    let raf = 0;
+    let lastFrame = 0;
+    const draw = (time=0) => {
+      if (!host.current) return;
+      const {width,height} = host.current.getBoundingClientRect();
+      if (!width || !height) return;
+      renderer.setSize(width,height,false);
+      camera.aspect = width / height;
+      const {yaw,pitch,zoom} = cameraState.current;
+      const distance = Math.max(16.7, 37 / Math.max(camera.aspect,.55)) / zoom;
+      camera.position.set(distance*Math.sin(yaw)*Math.cos(pitch),distance*Math.sin(pitch),distance*Math.cos(yaw)*Math.cos(pitch));
+      camera.lookAt(0,0,0); camera.updateProjectionMatrix();
+      renderer.render(scene,camera);
+      COMPONENTS.forEach((part,index) => {
+        const label = labelRefs.current[part.id], g = groups[part.id];
+        if (!label) return;
+        const pos = g.position.clone().add(new THREE.Vector3(0,part.id==='shaft' ? -.4 : part.id==='bearings' ? 1.65 : 1.55 + (index%2)*.65,0)).project(camera);
+        label.style.display = controls.current.showLabels && g.visible && Math.abs(pos.x)<1 && Math.abs(pos.y)<1 && Math.abs(pos.z)<1 ? 'block':'none';
+        label.style.left = ((pos.x+1)*50)+'%';
+        label.style.top = ((1-pos.y)*50)+'%';
+      });
+      lastFrame = time;
+    };
+    redraw.current = () => {
+      const c = controls.current;
+      updateTurbineScene(groups,{mode:c.viewMode,explosion:c.explosion,focus:c.componentFocus,selected:c.selectedComponent,heatMap:c.showHeatMap,dvr:c.dvr});
+      draw(lastFrame);
+    };
+    const frame = time => {
+      if (animateRef.current) {
+        cameraState.current.yaw += .004;
+        draw(time);
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const resize = () => redraw.current();
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null;
+    observer?.observe(host.current);
+    window.addEventListener('resize',resize);
+    redraw.current(); raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf); observer?.disconnect(); window.removeEventListener('resize',resize);
+      disposeTurbine(root); renderer.dispose(); engine.current=null; redraw.current=()=>{};
+    };
+  }, []);
+
+  useEffect(()=>redraw.current(),[viewMode,explosion,componentFocus,selectedComponent,showHeatMap,showLabels,dvr]);
+  const reset=()=>{cameraState.current={yaw:.24,pitch:.27,zoom:1}; setRotating(false); redraw.current();};
+  useEffect(()=>{reset();},[resetKey]);
+  const zoomBy = factor => {cameraState.current.zoom = THREE.MathUtils.clamp(cameraState.current.zoom*factor,.52,2.5); redraw.current();};
+  const onDown = e => {drag.current={x:e.clientX,y:e.clientY,moved:false}; e.currentTarget.setPointerCapture?.(e.pointerId);};
+  const onMove = e => {
+    const p=drag.current; if (!p) return;
+    const dx=e.clientX-p.x, dy=e.clientY-p.y;
+    if (Math.abs(dx)+Math.abs(dy)>3) p.moved=true;
+    cameraState.current.yaw-=dx*.007; cameraState.current.pitch=THREE.MathUtils.clamp(cameraState.current.pitch+dy*.007,-1.25,1.25);
+    p.x=e.clientX; p.y=e.clientY; redraw.current();
   };
-
-  const handleReset = () => {
-    rotationRef.current = { x: 0, y: 0, z: 0 };
-    setZoom(1);
-    setIsRotating(false);
+  const onUp = e => {
+    const p=drag.current; drag.current=null;
+    if (p?.moved || !engine.current) return;
+    const rect=canvas.current.getBoundingClientRect(), {root,camera,raycaster}=engine.current;
+    const id=pickComponent(raycaster,camera,root,(e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
+    if(id) onComponentSelect?.(id);
   };
-
-  const handleZoomIn = () => {
-    setZoom(prev => Math.min(prev + 0.2, 3));
+  const exportScene = () => {
+    if (!engine.current) return;
+    const blob = new Blob([JSON.stringify(engine.current.root.toJSON())],{type:'application/json'});
+    const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='sgt400-schematic-scene.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
   };
-
-  const handleZoomOut = () => {
-    setZoom(prev => Math.max(prev - 0.2, 0.5));
-  };
-
-  return (
-    <Box sx={{ width: '100%', height: '100%', position: 'relative' }}>
-      {/* Canvas */}
-      <canvas
-        ref={canvasRef}
-        width={1200}
-        height={600}
-        onClick={handleCanvasClick}
-        style={{
-          width: '100%',
-          height: '100%',
-          cursor: 'pointer',
-          borderRadius: '8px'
-        }}
-      />
-
-      {/* Control Panel Overlay */}
-      <Box sx={{ position: 'absolute', bottom: 20, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 1 }}>
-        <Tooltip title={isRotating ? 'Pause Rotation' : 'Start Rotation'}>
-          <IconButton
-            onClick={() => setIsRotating(!isRotating)}
-            sx={{ backgroundColor: 'rgba(139, 195, 74, 0.9)', color: '#FFF', '&:hover': { backgroundColor: 'rgba(139, 195, 74, 1)' } }}
-          >
-            {isRotating ? <Pause /> : <PlayArrow />}
-          </IconButton>
-        </Tooltip>
-        
-        <Tooltip title="Zoom In">
-          <IconButton
-            onClick={handleZoomIn}
-            sx={{ backgroundColor: 'rgba(33, 150, 243, 0.9)', color: '#FFF', '&:hover': { backgroundColor: 'rgba(33, 150, 243, 1)' } }}
-          >
-            <ZoomIn />
-          </IconButton>
-        </Tooltip>
-        
-        <Tooltip title="Zoom Out">
-          <IconButton
-            onClick={handleZoomOut}
-            sx={{ backgroundColor: 'rgba(33, 150, 243, 0.9)', color: '#FFF', '&:hover': { backgroundColor: 'rgba(33, 150, 243, 1)' } }}
-          >
-            <ZoomOut />
-          </IconButton>
-        </Tooltip>
-        
-        <Tooltip title="Reset View">
-          <IconButton
-            onClick={handleReset}
-            sx={{ backgroundColor: 'rgba(255, 152, 0, 0.9)', color: '#FFF', '&:hover': { backgroundColor: 'rgba(255, 152, 0, 1)' } }}
-          >
-            <Refresh />
-          </IconButton>
-        </Tooltip>
-
-        <Tooltip title="3D Rotation">
-          <IconButton
-            sx={{ backgroundColor: 'rgba(156, 39, 176, 0.9)', color: '#FFF' }}
-          >
-            <ThreeDRotation />
-          </IconButton>
-        </Tooltip>
-      </Box>
-
-      {/* Rotation Speed Control */}
-      <Paper sx={{ 
-        position: 'absolute', 
-        bottom: 80, 
-        left: 20, 
-        p: 2, 
-        backgroundColor: 'rgba(0,0,0,0.8)',
-        minWidth: 200
-      }}>
-        <Typography variant="caption" sx={{ color: '#8BC34A', display: 'block', mb: 1 }}>
-          Rotation Speed
-        </Typography>
-        <Slider
-          value={rotationSpeed}
-          onChange={(e, newValue) => setRotationSpeed(newValue)}
-          min={0}
-          max={3}
-          step={0.1}
-          sx={{ color: '#8BC34A' }}
-        />
-        <Typography variant="caption" sx={{ color: '#FFF', textAlign: 'center', display: 'block' }}>
-          {rotationSpeed.toFixed(1)}x
-        </Typography>
-      </Paper>
-
-      {/* Zoom Level Indicator */}
-      <Paper sx={{ 
-        position: 'absolute', 
-        top: 20, 
-        right: 20, 
-        p: 1, 
-        backgroundColor: 'rgba(0,0,0,0.8)'
-      }}>
-        <Typography variant="caption" sx={{ color: '#8BC34A' }}>
-          Zoom: {(zoom * 100).toFixed(0)}%
-        </Typography>
-      </Paper>
-
-      {/* Instructions */}
-      <Paper sx={{ 
-        position: 'absolute', 
-        top: 20, 
-        left: 20, 
-        p: 2, 
-        backgroundColor: 'rgba(0,0,0,0.8)',
-        maxWidth: 300
-      }}>
-        <Typography variant="caption" sx={{ color: '#8BC34A', display: 'block', mb: 0.5, fontWeight: 'bold' }}>
-          Interactive 3D Model
-        </Typography>
-        <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
-          • Click colored dots to select components
-        </Typography>
-        <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
-          • Use controls to zoom and rotate
-        </Typography>
-        <Typography variant="caption" sx={{ color: '#FFF', display: 'block', fontSize: '0.7rem' }}>
-          • Press play for auto-rotation
-        </Typography>
-      </Paper>
+  return <Box sx={{height:'100%', minHeight:340, display:'flex', flexDirection:'column', color:'#e8f5fc', background:'#101d29'}}>
+    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{px:2,py:1,borderBottom:'1px solid #314654'}}>
+      <Box><Typography fontWeight={700}>SGT-400 · Twin-shaft assembly</Typography><Typography variant="caption" sx={{color:'#a7bbc7'}}>Illustrative geometry · not OEM CAD</Typography></Box>
+      <Typography variant="caption" sx={{color:'#7dd3e8'}}>{viewMode.toUpperCase()}</Typography>
+    </Stack>
+    <Box ref={host} sx={{position:'relative',flex:1,minHeight:250,overflow:'hidden'}}>
+      <canvas aria-label="Interactive gas turbine 3D scene" ref={canvas} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={()=>{drag.current=null;}} onWheel={e=>zoomBy(e.deltaY>0?.9:1.1)} style={{width:'100%',height:'100%',display:available?'block':'none',touchAction:'none',cursor:'grab'}}/>
+      {!available && <Box sx={{p:3}}><Typography>WebGL 2 is not available. Select a component below to inspect its data.</Typography></Box>}
+      {available && COMPONENTS.map(part=><button key={part.id} aria-label={part.name} title={part.name} ref={el=>{labelRefs.current[part.id]=el;}} onClick={()=>onComponentSelect?.(part.id)} style={{display:'none',position:'absolute',transform:'translate(-50%,-100%)',maxWidth:128,background:selectedComponent===part.id?'#12566f':'#172f40ee',color:'#e3f4fc',fontSize:10,lineHeight:1.2,border:'1px solid #55758b',padding:'4px 6px',borderRadius:4,cursor:'pointer'}}>{shortNames[part.id]}</button>)}
     </Box>
-  );
-};
-
-export default GasTurbineViewer;
-
+    <Stack direction="row" spacing={.5} sx={{px:1,py:.5,alignItems:'center',borderTop:'1px solid #314654',flexWrap:'wrap'}}>
+      <Tooltip title={rotating?'Pause Rotation':'Start Rotation'}><IconButton aria-label={rotating?'Pause Rotation':'Start Rotation'} onClick={()=>setRotating(v=>!v)}>{rotating?<Pause/>:<PlayArrow/>}</IconButton></Tooltip>
+      <Tooltip title="Zoom In"><IconButton aria-label="Zoom In" onClick={()=>zoomBy(1.2)}><ZoomIn/></IconButton></Tooltip>
+      <Tooltip title="Zoom Out"><IconButton aria-label="Zoom Out" onClick={()=>zoomBy(1/1.2)}><ZoomOut/></IconButton></Tooltip>
+      <Tooltip title="Reset View"><IconButton aria-label="Reset View" onClick={reset}><Refresh/></IconButton></Tooltip>
+      <Button size="small" startIcon={<Download/>} disabled={!available} onClick={exportScene}>Export scene</Button>
+      <Typography variant="caption" sx={{ml:'auto',color:'#a7bbc7',px:1}}>Drag to orbit · scroll to zoom · click a part</Typography>
+    </Stack>
+  </Box>;
+}

@@ -1,6 +1,6 @@
 // src/App.jsx
 
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { useDispatch } from 'react-redux';
 import { ThemeProvider, CssBaseline } from '@mui/material';
 import AppRouter from './routes/AppRouter';
@@ -54,11 +54,12 @@ function App() {
   }, [dispatch]);
 
   // Central WebSocket hook
-  const { isConnected } = useWebSocket({
+  const handlers = useMemo(() => ({
     'new_data': handleNewData,
     'new_alert': handleNewAlert,
     'new_rto_suggestion': handleNewRtoSuggestion, 
-  });
+  }), [handleNewData, handleNewAlert, handleNewRtoSuggestion]);
+  const { isConnected } = useWebSocket(handlers);
 
   // Syncs connection status to the Redux store
   useEffect(() => {

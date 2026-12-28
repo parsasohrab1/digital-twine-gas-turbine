@@ -24,15 +24,15 @@ describe('ThreeDAnalysis interactions', () => {
 
   test('selecting a row opens the detail panel for the chosen component', () => {
     renderWithProviders(<ThreeDAnalysis />);
-    expect(screen.queryByText(/Temp:/)).not.toBeInTheDocument();
-
     fireEvent.click(rowOf('Compressor Stage 2'));
-    // detail panel for the selected component becomes visible
-    expect(screen.getAllByText(/Temp:/).length).toBeGreaterThan(0);
-
-    // switching the selection to a Normal component keeps the panel in sync
+    expect(screen.getByRole('link', {name:'Open DVR'})).toHaveAttribute('href','/dvr?component=comp2');
+    expect(screen.getByRole('link', {name:'Open RUL'})).toHaveAttribute('href','/rul?component=comp2');
+    expect(screen.getByRole('link', {name:'Open RTO'})).toHaveAttribute('href','/real-time-op?component=comp2');
+    expect(screen.getByRole('link', {name:'Open PdM'})).toHaveAttribute('href','/pdm?component=comp2');
     fireEvent.click(rowOf('Inlet Guide Vanes'));
-    expect(screen.getAllByText(/420.0/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', {name:'Open DVR'})).toHaveAttribute('href','/dvr?component=inlet');
+    expect(screen.queryByText(/420.0/)).not.toBeInTheDocument();
+
   });
 
   test('heatmap and labels switches toggle their state', () => {

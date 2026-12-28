@@ -25,7 +25,7 @@ describe('apiClient', () => {
   });
 
   test('baseURL comes from env or default', () => {
-    expect(apiClient.defaults.baseURL).toContain('http://localhost:5000/api');
+    expect(apiClient.defaults.baseURL).toBe('/api');
   });
 
   test('request interceptor attaches Bearer token from auth state', () => {
@@ -152,7 +152,7 @@ describe('webSocketClient', () => {
     expect(io).toHaveBeenCalledTimes(1);
   });
 
-  test('connect retries when the previous socket is disconnected', () => {
+  test('connect retries the existing socket without creating duplicate listeners', () => {
     const { io } = require('socket.io-client');
     const webSocketClient = require('./webSocketClient').default;
 
@@ -160,7 +160,8 @@ describe('webSocketClient', () => {
     const first = io.__lastSocket.current;
     first.connected = false; // simulate a dead socket
     webSocketClient.connect();
-    expect(io).toHaveBeenCalledTimes(2);
+    expect(io).toHaveBeenCalledTimes(1);
+    expect(first.connect).toHaveBeenCalled();
   });
 
   test('on/emit/off/disconnect delegate to the live socket', () => {

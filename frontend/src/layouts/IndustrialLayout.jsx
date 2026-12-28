@@ -44,24 +44,27 @@ import {
 } from '@mui/icons-material';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
+import { validComponent } from '../features/twin/turbineCatalog';
 
 const DRAWER_WIDTH = 200;
 
 // Menu Structure based on the images
 const menuItems = [
-  { id: 'display', label: 'Display', icon: <DashboardIcon />, path: '/dashboard' },
+  { id: 'display', label: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { id: 'display-demo', label: 'Display (demo)', icon: <DashboardIcon />, path: '/display-demo' },
   { id: 'checklist', label: 'Check List', icon: <ChecklistIcon />, path: '/checklist' },
   { id: 'alarm', label: 'Alarm Systems', icon: <AlarmIcon />, path: '/alarms' },
   { id: 'control', label: 'Control', icon: <ControlIcon />, path: '/control' },
   { id: 'graph', label: 'Graph_Analysis', icon: <GraphIcon />, path: '/graph-analysis' },
-  { id: '3d', label: '3D_Analysis_OP', icon: <ThreeDIcon />, path: '/3d-analysis' },
-  { id: 'realtime', label: 'REAL_TIME_OP', icon: <TimerIcon />, path: '/real-time-op' },
+  { id: '3d', label: '3D Assembly', icon: <ThreeDIcon />, path: '/3d-analysis' },
+  { id: 'realtime', label: 'RTO', icon: <TimerIcon />, path: '/real-time-op' },
   { id: 'reporting', label: 'Reporting', icon: <ReportIcon />, path: '/reporting' },
   { id: 'connection', label: 'Connection', icon: <ConnectionIcon />, path: '/connection' },
   { id: 'dataloggers', label: 'Data Loggers', icon: <DataLoggerIcon />, path: '/data-loggers' },
   { id: 'databases', label: 'Databases', icon: <DatabaseIcon />, path: '/databases' },
   { id: 'csm', label: 'CSM', icon: <CSMIcon />, path: '/csm' },
   { id: 'thermo', label: 'ThermoVision', icon: <ThermoIcon />, path: '/thermo-vision' },
+  { id: 'rul', label: 'RUL', icon: <TimerIcon />, path: '/rul' },
   { id: 'pdm', label: 'PDM', icon: <PDMIcon />, path: '/pdm' },
   { id: 'dvr', label: 'DVR', icon: <DVRIcon />, path: '/dvr' },
 ];
@@ -82,7 +85,9 @@ const IndustrialLayout = () => {
   };
 
   const handleNavigate = (path) => {
-    navigate(path);
+    const selected = new URLSearchParams(location.search).get('component');
+    const linked = ['/dashboard','/3d-analysis','/dvr','/pdm','/rul','/real-time-op'];
+    navigate(linked.includes(path) && validComponent(selected) ? path + '?component=' + encodeURIComponent(selected) : path);
     if (isMobile) {
       setMobileOpen(false);
     }
@@ -104,10 +109,10 @@ const IndustrialLayout = () => {
         }}
       >
         <Typography variant="h6" sx={{ color: '#FFFFFF', fontWeight: 700, textAlign: 'center' }}>
-          TURBIN
+          SGT-400
         </Typography>
         <Typography variant="caption" sx={{ color: '#E0E0E0', display: 'block', textAlign: 'center' }}>
-          Generator
+          Digital Twin
         </Typography>
       </Box>
 
@@ -154,13 +159,13 @@ const IndustrialLayout = () => {
         }}
       >
         <Typography variant="caption" sx={{ color: '#E0E0E0', display: 'block' }}>
-          Logged in as:
+          {user ? 'Logged in as:' : 'Guest / read-only'}
         </Typography>
         <Typography variant="body2" sx={{ color: '#FFFFFF', fontWeight: 600, mb: 1 }}>
-          {user?.username || 'User'}
+          {user?.username || 'Not signed in'}
         </Typography>
         <IconButton
-          onClick={handleLogout}
+          onClick={user ? handleLogout : () => handleNavigate('/login')}
           size="small"
           sx={{
             color: '#FFFFFF',
@@ -169,7 +174,7 @@ const IndustrialLayout = () => {
         >
           <LogoutIcon fontSize="small" />
           <Typography variant="caption" sx={{ ml: 1 }}>
-            Logout
+            {user ? 'Logout' : 'Sign in'}
           </Typography>
         </IconButton>
       </Box>
@@ -254,6 +259,7 @@ const IndustrialLayout = () => {
           mt: { xs: 7, md: 0 },
         }}
       >
+        <Box sx={{mb:1.5,px:1.5,py:.65,border:'1px solid #455a64',borderRadius:1,color:'#b0bec5',fontSize:12}}>Research / simulation environment · physical SGT-400 data source not verified</Box>
         <Outlet />
       </Box>
     </Box>

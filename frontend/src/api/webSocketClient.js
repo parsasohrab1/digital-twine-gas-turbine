@@ -3,14 +3,14 @@
 import { io } from 'socket.io-client';
 
 // --- CHANGE: Use import.meta.env for the WebSocket URL ---
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || window.location.origin;
 
 class WebSocketService {
   socket;
 
   connect() {
     // Connect only if there is no existing socket or it's disconnected
-    if (!this.socket || !this.socket.connected) {
+    if (!this.socket) {
       this.socket = io(SOCKET_URL, {
         reconnection: true,
         reconnectionAttempts: 5,
@@ -28,12 +28,15 @@ class WebSocketService {
       this.socket.on('connect_error', (error) => {
         console.error('WebSocket connection error:', error);
       });
+    } else if (!this.socket.connected && !this.socket.active) {
+      this.socket.connect();
     }
   }
 
   disconnect() {
     if (this.socket) {
       this.socket.disconnect();
+      this.socket = undefined;
     }
   }
 
@@ -52,9 +55,9 @@ class WebSocketService {
   }
   
   // A function to remove a listener to prevent memory leaks
-  off(eventName) {
+  off(eventName, callback) {
     if (this.socket) {
-        this.socket.off(eventName);
+        callback ? this.socket.off(eventName, callback) : this.socket.off(eventName);
     }
   }
 }

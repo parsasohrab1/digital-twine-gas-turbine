@@ -226,11 +226,10 @@ describe('GasTurbineViewer', () => {
   test('mounts with the canvas stub and renders the HUD text', () => {
     // component names are drawn on the canvas; the DOM carries the HUD
     renderWithProviders(<GasTurbineViewer />);
-    expect(screen.getByText('Rotation Speed')).toBeInTheDocument();
-    expect(screen.getByText('Interactive 3D Model')).toBeInTheDocument();
-    expect(screen.getByText('Zoom: 100%')).toBeInTheDocument();
-    expect(screen.getByText('0.5x')).toBeInTheDocument();
-    // five control buttons (play, zoom in/out, reset, 3D)
-    expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(5);
+    expect(screen.getByText('SGT-400 · Twin-shaft assembly')).toBeInTheDocument();
+    expect(screen.getByText(/WebGL 2 is not available/)).toBeInTheDocument();
+    expect(screen.getByRole('button', {name:'Start Rotation'})).toBeInTheDocument();
+    expect(screen.getByRole('button', {name:'Export scene'})).toBeDisabled();
+
   });
 });
