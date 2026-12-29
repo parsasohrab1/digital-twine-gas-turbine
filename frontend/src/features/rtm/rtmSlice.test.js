@@ -71,7 +71,7 @@ describe('RTM Slice', () => {
     const point = newState.liveData.find((p) => p.time_id === timeId);
     expect(point.anomalyCauses).toEqual(['Pressure_Drop']);
     expect(newState.anomalyCauseCounts['Pressure_Drop']).toBe(
-      withPoint.anomalyCauseCounts['Pressure_Drop'] + 1
+      (withPoint.anomalyCauseCounts['Pressure_Drop'] ?? 0) + 1
     );
   });
 

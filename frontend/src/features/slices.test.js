@@ -414,10 +414,10 @@ describe('rtmSlice reducers', () => {
     expect(store.getState().rtm.status).toBe('failed');
   });
 
-  test('initial state ships a bounded simulated live series for the demo', () => {
+  test('initial state has no fabricated samples before replay', () => {
     const state = rtmReducer(undefined, { type: '@@INIT' });
     expect(Array.isArray(state.liveData)).toBe(true);
-    expect(state.liveData.length).toBeGreaterThan(0);
+    expect(state.liveData).toEqual([]);
     expect(state.isConnected).toBe(false);
   });
 });
