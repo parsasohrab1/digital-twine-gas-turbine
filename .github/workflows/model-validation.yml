@@ -40,6 +40,8 @@ jobs:
       PYTHONUNBUFFERED: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true # MASTER_DATASET.csv is stored in Git LFS
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
