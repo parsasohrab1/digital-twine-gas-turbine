@@ -9,6 +9,8 @@ export default {
   transform: {
     '^.+\\.(js|jsx)$': 'babel-jest',
   },
+  // Three.js addons ship ESM; transform them with the existing Babel config.
+  transformIgnorePatterns: ['/node_modules/(?!three/)'],
   testMatch: [
     '**/__tests__/**/*.(js|jsx)',
     '**/*.(test|spec).(js|jsx)',

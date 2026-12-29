@@ -1,0 +1,82 @@
+name: SGT400 - Model inference and validation
+run-name: Model validation / ${{ github.event_name == 'workflow_dispatch' && inputs.model || 'all' }} / ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Model to run (UCI = measured historical gas-turbine data)'
+        type: choice
+        required: true
+        default: uci
+        options:
+          - uci
+          - rtm
+          - rul
+          - vibration
+          - rto
+          - all
+  push:
+    branches: [main, develop, Development]
+  pull_request:
+    branches: [main, develop, Development]
+
+permissions:
+  contents: read
+
+jobs:
+  model-inference:
+    name: Model - ${{ matrix.model }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.model != 'all' && format('["{0}"]', inputs.model) || '["uci","rtm","rul","vibration","rto"]') }}
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-training.txt
+      - name: Install pinned model inference dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==1.26.4 pandas==2.1.4 scipy==1.15.3 scikit-learn==1.7.1 joblib==1.5.1 onnxruntime==1.32.0
+      - name: Install offline RTO simulation dependencies
+        if: matrix.model == 'rto'
+        run: python -m pip install gymnasium==1.4.0 torch==2.15.0+cpu --extra-index-url https://download.pytorch.org/whl/cpu
+      - name: Run actual model inference and acceptance gates
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          mkdir -p model-evidence
+          case "$MODEL" in
+            uci|rtm|rul)
+              python -m scripts.ci_model_inference --model "$MODEL" --output "model-evidence/$MODEL.json"
+              ;;
+            vibration)
+              python -m scripts.validate_vibration_transformer
+              cp results/model_optimization/vibration_transformer_validation.json model-evidence/vibration.json
+              ;;
+            rto)
+              python -m scripts.validate_rto_dynamics
+              cp results/model_optimization/rto_dynamics_validation.json model-evidence/rto.json
+              ;;
+            *) echo "Unsupported model"; exit 1 ;;
+          esac
+      - name: Upload model evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-evidence-${{ matrix.model }}-${{ github.sha }}
+          path: model-evidence/
+          if-no-files-found: warn
