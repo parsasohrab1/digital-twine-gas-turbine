@@ -128,7 +128,7 @@ def dashboards():
 
 def prepare(root):
     root = root.resolve()
-    for p in ("provisioning/datasources","provisioning/dashboards","dashboards","grafana-data","prometheus-data"):
+    for p in ("provisioning/datasources","provisioning/dashboards","provisioning/plugins","provisioning/alerting","dashboards","grafana-data","prometheus-data"):
         (root/p).mkdir(parents=True, exist_ok=True)
     (root/"prometheus.yml").write_text("""global:
   scrape_interval: 5s
