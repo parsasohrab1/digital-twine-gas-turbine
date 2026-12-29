@@ -95,7 +95,7 @@ describe('Industrial pages', () => {
   test('DisplayPage fetches real-time data and renders', async () => {
     const client = (await import('../api/apiClient')).default;
     renderWithProviders(<DisplayPage />);
-    expect(client.get).toHaveBeenCalledWith('/data/real-time');
+    expect(client.get).toHaveBeenCalledWith('/data/real-time', {timeout:10000});
     expect(screen.getAllByText(/Data|Pressure|Vibration/i).length).toBeGreaterThan(0);
   });
 

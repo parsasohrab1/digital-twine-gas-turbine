@@ -1,6 +1,7 @@
 // src/api/apiClient.js
 
 import axios from 'axios';
+import { isOfflineReplay } from './offlineMode';
 import { store } from '../app/store';
 
 // Create a pre-configured instance of axios
@@ -15,6 +16,15 @@ const apiClient = axios.create({
 // Request interceptor to add JWT token to headers
 apiClient.interceptors.request.use(
   (config) => {
+    if (isOfflineReplay()) {
+      if ((config.method || 'get').toLowerCase() !== 'get' || !String(config.url).startsWith('/') || String(config.url).startsWith('//')) {
+        return Promise.reject(new Error('Offline replay is read-only'));
+      }
+      config.baseURL = 'http://127.0.0.1:15003/api';
+      config.timeout = 8000;
+      config.headers.delete?.('Authorization');
+      return config;
+    }
     // Get token from Redux store or localStorage
     const state = store.getState();
     const token = state.auth?.token || localStorage.getItem('token');

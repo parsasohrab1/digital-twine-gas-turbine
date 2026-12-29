@@ -1,6 +1,7 @@
 // src/api/webSocketClient.js
 
 import { io } from 'socket.io-client';
+import { isOfflineReplay } from './offlineMode';
 
 // --- CHANGE: Use import.meta.env for the WebSocket URL ---
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
@@ -9,6 +10,7 @@ class WebSocketService {
   socket;
 
   connect() {
+    if (isOfflineReplay()) { this.disconnect(); return; }
     // Connect only if there is no existing socket or it's disconnected
     if (!this.socket || !this.socket.connected) {
       this.socket = io(SOCKET_URL, {
@@ -46,6 +48,7 @@ class WebSocketService {
 
   // A generic emitter
   emit(eventName, data) {
+    if (isOfflineReplay()) return;
     if (this.socket) {
       this.socket.emit(eventName, data);
     }

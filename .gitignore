@@ -44,3 +44,6 @@ results/**/*.pkl
 # Local Kafka certificates and private keys (never commit)
 kafka/certs/*
 !kafka/certs/.gitkeep
+
+# Local captured offline demo evidence (not committed)
+/.offline-replay-evidence.json

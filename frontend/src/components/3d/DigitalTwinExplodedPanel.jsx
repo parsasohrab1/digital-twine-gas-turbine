@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Box, Button, Card, CardContent, Chip, Divider, Grid, Slider, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useFeed } from '../../hooks/useFeed';
+import { isOfflineReplay } from '../../api/offlineMode';
 import { PARTS, componentState, formatValue, latestDvr, numeric } from '../../features/telemetry/channels';
 import ExplodedGasTurbineViewer from './ExplodedGasTurbineViewer';
 
@@ -24,7 +25,7 @@ export default function DigitalTwinExplodedPanel({compact=false}) {
   const eff=useFeed('/rto/efficiency_history',30000);
   const raw=snap.data?.status==='available'?snap.data.signals||{}:{};
   const latest=latestDvr(dv.data);
-  const validated=latest&&Date.now()-Date.parse(latest._time)<120000?latest:null;
+  const validated=latest&&(isOfflineReplay()||Date.now()-Date.parse(latest._time)<120000)?latest:null;
   const rul=ru.data;
   const states=useMemo(()=>Object.fromEntries(PARTS.map(p=>[p.id,{status:componentState(p,validated,rul)}])),[validated,rul]);
   const part=PARTS.find(p=>p.id===selected);
@@ -46,9 +47,9 @@ export default function DigitalTwinExplodedPanel({compact=false}) {
           {part.signals.length?part.signals.map(field=><Stack key={field} direction="row" justifyContent="space-between" spacing={1} sx={{mt:0.7}}><Typography variant="caption">{field}</Typography><Typography variant="caption" fontWeight={700}>{formatValue(raw[field],field)}</Typography></Stack>):<Alert severity="info" sx={{mt:1}}>No independent sensor mapping for this assembly.</Alert>}
           <Divider sx={{my:2}}/><Typography variant="subtitle2">Connected modules</Typography>
           {[
-            ['DVR',dv.status,validated?formatValue(validated.all_rules_pass):'No recent validated record','/dvr'],
-            ['PdM / RUL',ru.status,numeric(rul?.rul_value)?rul.rul_value.toFixed(2):'Unavailable','/pdm'],
-            ['RTO advisory',rt.status,rt.data?.suggestion_text||'Unavailable','/real-time-op'],
+            [isOfflineReplay()?'DVR rules (offline)':'DVR',dv.status,validated?formatValue(validated.all_rules_pass):'No recent validated record','/dvr'],
+            ['PdM / RUL',ru.status,numeric(rul?.rul_value)?rul.rul_value.toFixed(2):numeric(rul?.benchmark_predicted_rul)?'FD001 benchmark: '+rul.benchmark_predicted_rul.toFixed(2)+' cycles (not SGT400)':'Unavailable','/pdm'],
+            [isOfflineReplay()?'RTO evidence (offline)':'RTO advisory',rt.status,rt.data?.suggestion_text||'Unavailable','/real-time-op'],
             ['Recorded efficiency',eff.status,numeric(efficiency)?efficiency.toFixed(2)+'%':'Unavailable','/real-time-op'],
           ].map(([name,status,value,path])=><Box key={name} sx={{my:1,p:1,border:'1px solid #203c50',borderRadius:1}}>
             <Stack direction="row" justifyContent="space-between" spacing={1}><Button size="small" component={Link} to={path+'?component='+selected}>{name}</Button><Chip size="small" label={status} color={color(status)}/></Stack><Typography variant="caption" sx={{overflowWrap:'anywhere'}}>{value}</Typography>
@@ -58,7 +59,7 @@ export default function DigitalTwinExplodedPanel({compact=false}) {
       <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{mt:2}}>{PARTS.map(p=><Chip key={p.id} clickable onClick={()=>select(p.id)} label={p.label} variant={p.id===selected?'filled':'outlined'} color={p.id===selected?'primary':'default'}/>)}</Stack>
       {!compact&&<TableContainer sx={{mt:2}}><Table size="small" aria-label="SGT400 assembly telemetry mapping"><TableHead><TableRow>{['Assembly','Mapped channels','Temperature','Component evidence'].map(h=><TableCell key={h} sx={{color:'#bcd0df'}}>{h}</TableCell>)}</TableRow></TableHead><TableBody>{PARTS.map(p=><TableRow key={p.id} hover selected={p.id===selected} onClick={()=>select(p.id)} sx={{cursor:'pointer'}}><TableCell sx={{color:'#e8f0f6'}}><Button onClick={()=>select(p.id)} size="small">{p.label}</Button></TableCell><TableCell sx={{color:'#e8f0f6'}}>{p.signals.join(', ')||'Not mapped'}</TableCell><TableCell sx={{color:'#e8f0f6'}}>{p.signals.filter(k=>k.startsWith('Temperature_')).map(k=>formatValue(raw[k],k)+(numeric(raw[k])?' °C':'')).join(' / ')||'Unavailable'}</TableCell><TableCell><Chip size="small" label={states[p.id]?.status||'unknown'} color={color(states[p.id]?.status)}/></TableCell></TableRow>)}</TableBody></Table></TableContainer>}
       {!compact&&<Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{mt:2}}>{links.map(([name,path])=><Button key={path} size="small" variant="outlined" component={Link} to={path+'?component='+selected}>{name}</Button>)}</Stack>}
-      <Alert severity="info" sx={{mt:2}}>Actual stored replay data, not live field telemetry. Global compressor measurements are not relabeled as turbine-stage or thermal camera measurements. Model output and advisories are not industrial commands.</Alert>
+      <Alert severity="info" sx={{mt:2}}>Actual stored replay data, not live field telemetry. In offline mode, validation and model evidence are historical records independent of the currently replayed row. Global compressor measurements are not relabeled as turbine-stage or thermal camera measurements. Model output and advisories are not industrial commands.</Alert>
     </CardContent>
   </Card>;
 }

@@ -2,6 +2,7 @@
 
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
+import { isOfflineReplay } from '../../api/offlineMode';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
 
@@ -10,6 +11,7 @@ export const loginUser = createAsyncThunk(
   'auth/login',
   async ({ username, password }, { rejectWithValue }) => {
     try {
+      if (isOfflineReplay()) return rejectWithValue('Login unavailable during read-only offline replay');
       const response = await axios.post(`${API_BASE_URL}/auth/login`, {
         username,
         password,
@@ -32,6 +34,7 @@ export const registerUser = createAsyncThunk(
   'auth/register',
   async ({ username, email, password, role }, { rejectWithValue }) => {
     try {
+      if (isOfflineReplay()) return rejectWithValue('Registration unavailable during read-only offline replay');
       const response = await axios.post(`${API_BASE_URL}/auth/register`, {
         username,
         email,
@@ -53,7 +56,7 @@ export const logoutUser = createAsyncThunk(
   async () => {
     try {
       const token = localStorage.getItem('token');
-      if (token) {
+      if (token && !isOfflineReplay()) {
         await axios.post(
           `${API_BASE_URL}/auth/logout`,
           {},

@@ -44,6 +44,7 @@ import {
 } from '@mui/icons-material';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../features/auth/authSlice';
+import { isOfflineReplay } from '../api/offlineMode';
 
 const DRAWER_WIDTH = 200;
 
@@ -254,6 +255,11 @@ const IndustrialLayout = () => {
           mt: { xs: 7, md: 0 },
         }}
       >
+        {isOfflineReplay() && <Box role="status" sx={{mb:2,p:1.5,border:'1px solid #e0ad4c',background:'#29200f',color:'#ffe0a0',borderRadius:1}}>
+          <Typography variant="subtitle2" fontWeight={700}>OFFLINE REPLAY | Read-only demonstration</Typography>
+          <Typography variant="caption">Recorded synthetic project dataset, replayed locally. Stored model outputs and service observations are historical snapshots, not current measurements or live service health. No control commands.</Typography>
+          <Typography component="a" href="/dashboard?offline=0" variant="caption" sx={{display:'block',color:'#ffe0a0'}}>Exit offline replay</Typography>
+        </Box>}
         <Outlet />
       </Box>
     </Box>

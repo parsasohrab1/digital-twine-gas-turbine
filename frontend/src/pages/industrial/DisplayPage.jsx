@@ -47,15 +47,14 @@ const DisplayPage = () => {
       if (busy) return;
       busy = true;
       try {
-        const response = await apiClient.get('/data/real-time');
+        const response = await apiClient.get('/data/real-time',{timeout:10000});
         if (!mounted) return;
         const available = response.data?.status === 'available';
-        setSnapshot(available ? response.data : null);
-        setStatus(available ? 'Dataset replay • connected' : 'Awaiting replay data');
+        if (available) setSnapshot(response.data);
+        setStatus(available && response.data.source === 'offline_master_dataset_replay' ? 'Offline replay - advancing' : available ? 'Dataset replay • connected' : 'Waiting - last received values, if present');
       } catch {
         if (mounted) {
-          setSnapshot(null);
-          setStatus('Data unavailable');
+          setStatus('Connection interrupted - last received values, if present');
         }
       } finally {
         busy = false;
@@ -71,10 +70,10 @@ const DisplayPage = () => {
       <Box sx={{ mb: 3 }}><DigitalTwinExplodedPanel compact /></Box>
       <Button component={Link} to="/model-performance" variant="contained" sx={{mb:2}}>Model accuracy &amp; algorithm optimization</Button>
       <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Chip label={status} color={snapshot ? 'success' : 'warning'} />
+        <Chip label={status} color={snapshot && /connected|advancing/.test(status) && !status.includes('interrupted') ? 'success' : 'warning'} />
         <Typography variant="body2" color="text.secondary">
           Synthetic project dataset replay — not field telemetry.
-          {snapshot?.timestamp ? ' Updated: ' + new Date(snapshot.timestamp).toLocaleString() : ''}
+          {snapshot?.recorded_timestamp ? ' | Dataset sample: '+snapshot.recorded_timestamp+' | ' : ''}{snapshot?.timestamp ? ' Updated: ' + new Date(snapshot.timestamp).toLocaleString() : ''}
         </Typography>
       </Box>
       <Grid container spacing={3}>
