@@ -197,3 +197,31 @@ def test_replay_snapshot_empty_never_fabricates(client, monkeypatch):
     assert result.status_code == 200
     assert result.get_json()["signals"] == {}
     assert result.get_json()["status"] == "unavailable"
+
+
+def test_series_preserves_record_values_and_ignores_nan(client, monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import MagicMock, patch
+    monkeypatch.setenv("SGT400_PUBLIC_READONLY_DEMO", "true")
+    monkeypatch.setenv("OPCUA_PHYSICAL_WRITE_ENABLED", "false")
+    valid = MagicMock()
+    valid.get_value.return_value = 0.0
+    valid.get_time.return_value = datetime.now(timezone.utc)
+    missing = MagicMock()
+    missing.get_value.return_value = float("nan")
+    table = MagicMock(records=[valid, missing])
+    with patch("backend.api.routes.data_routes.InfluxDBClient") as influx:
+        influx.return_value.__enter__.return_value.query_api.return_value.query.return_value = [table]
+        result = client.get("/api/data/series?field=Pressure_In")
+    assert result.status_code == 200
+    assert result.get_json()["simulation"] is True
+    assert [r["value"] for r in result.get_json()["records"]] == [0.0]
+
+
+def test_series_rejects_injection_and_auth_when_physical_enabled(client, monkeypatch):
+    monkeypatch.setenv("SGT400_PUBLIC_READONLY_DEMO", "true")
+    monkeypatch.setenv("OPCUA_PHYSICAL_WRITE_ENABLED", "false")
+    assert client.get("/api/data/series?field=%22%29").status_code == 400
+    monkeypatch.setenv("OPCUA_PHYSICAL_WRITE_ENABLED", "true")
+    assert client.get("/api/data/series").status_code == 401
+    assert client.get("/api/data/operations").status_code == 401

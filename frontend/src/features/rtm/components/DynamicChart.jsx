@@ -25,33 +25,33 @@ const DynamicChart = ({ title, dataKeys, yAxisLabel, yAxisId, orientation, data 
         <ResponsiveContainer width="100%" height={350}>
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-            <XAxis 
-              dataKey="time" 
+            <XAxis
+              dataKey="time"
               stroke="#8BC34A"
               angle={-45}
               textAnchor="end"
               height={80}
               interval={Math.floor(data.length / 10)}
             />
-            <YAxis 
-                yAxisId={yAxisId || 'left'} 
-                orientation={orientation || 'left'} 
+            <YAxis
+                yAxisId={yAxisId || 'left'}
+                orientation={orientation || 'left'}
                 stroke="#8BC34A"
                 // Dynamically set label position based on orientation
-                label={{ 
-                    value: yAxisLabel, 
-                    angle: orientation === 'right' ? 90 : -90, 
+                label={{
+                    value: yAxisLabel,
+                    angle: orientation === 'right' ? 90 : -90,
                     position: orientation === 'right' ? 'insideRight' : 'insideLeft',
                     fill: '#8BC34A'
-                }} 
+                }}
             />
             {/* Add secondary Y-axis if needed */}
             {dataKeys.some(item => item.orientation === 'right') && (
-              <YAxis 
+              <YAxis
                 yAxisId="right"
                 orientation="right"
                 stroke="#FF9800"
-                label={{ 
+                label={{
                   value: dataKeys.find(item => item.orientation === 'right')?.name || '',
                   angle: 90,
                   position: 'insideRight',
@@ -59,28 +59,28 @@ const DynamicChart = ({ title, dataKeys, yAxisLabel, yAxisId, orientation, data 
                 }}
               />
             )}
-            <Tooltip 
-              contentStyle={{ 
-                backgroundColor: '#1a1a1a', 
+            <Tooltip
+              contentStyle={{
+                backgroundColor: '#1a1a1a',
                 border: '1px solid #8BC34A',
                 color: '#FFF'
-              }} 
+              }}
             />
             <Legend wrapperStyle={{ paddingTop: '20px', color: '#FFFFFF' }} />
             {/* Render a line for each item in dataKeys */}
             {dataKeys.map((item) => (
-                <Line 
+                <Line
                     key={item.key}
-                    yAxisId={item.yAxisId || yAxisId || 'left'} 
-                    type="monotone" 
-                    dataKey={item.key} 
+                    yAxisId={item.yAxisId || yAxisId || 'left'}
+                    type="monotone"
+                    dataKey={item.key}
                     // Use provided color or generate a random one
-                    stroke={item.color || `#${(Math.random()*0xFFFFFF<<0).toString(16).padStart(6, '0')}`} 
-                    name={item.name} 
+                    stroke={item.color || '#48b9ad'}
+                    name={item.name}
                     strokeWidth={2}
                     dot={false}
                     // Apply custom dot renderer for anomalies, except for 'Efficiency'
-                    // dot={item.key === 'Efficiency' ? false : createAnomalyDotRenderer(item.key)} 
+                    // dot={item.key === 'Efficiency' ? false : createAnomalyDotRenderer(item.key)}
                     isAnimationActive={false} // Disable animation for performance
                 />
             ))}

@@ -33,7 +33,7 @@ def get_efficiency_history():
                     "time": record.get_time().isoformat(),
                     "efficiency": (record.get_value() * 100)
                     if isinstance(record.get_value(), (int, float))
-                    else 0,
+                    else None,
                 }
                 for table in tables
                 for record in table.records

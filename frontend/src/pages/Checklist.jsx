@@ -25,6 +25,7 @@ import WarningIcon from '@mui/icons-material/Warning';
 import DescriptionIcon from '@mui/icons-material/Description';
 import SpeedIcon from '@mui/icons-material/Speed';
 import PageHeader from '../components/common/PageHeader';
+import { Link } from 'react-router-dom';
 import { toggleChecklistItem } from '../features/checklist/checklistSlice';
 
 const Checklist = () => {
@@ -73,6 +74,7 @@ const Checklist = () => {
 
   return (
     <Box>
+      <Alert severity="info" sx={{mb:2}}>Manual inspection checklist only. Replay sensor data cannot certify inspection completion. <Button component={Link} to="/3d-analysis">Inspect assembly in 3D</Button></Alert>
       <PageHeader
         title="System Checklist"
         subtitle="Pre-operational and routine maintenance checks for IGT-12MW Gas Turbine Compressor"

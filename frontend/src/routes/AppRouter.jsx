@@ -4,6 +4,8 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import IndustrialLayout from '../layouts/IndustrialLayout';
+import TelemetryOperationsPage from '../pages/TelemetryOperationsPage';
+import ModelPerformancePanel from '../components/common/ModelPerformancePanel';
 import Login from '../pages/Login.jsx';
 import ProtectedRoute from '../components/auth/ProtectedRoute.jsx';
 
@@ -62,6 +64,7 @@ const AppRouter = () => {
             {/* Industrial Dashboard Routes */}
             <Route index element={<DisplayPage />} />
             <Route path="dashboard" element={<DisplayPage />} />
+            <Route path="model-performance" element={<ModelPerformancePanel />} />
             <Route path="test-charts" element={<TestChartsPage />} />
             <Route path="checklist" element={<Checklist />} />
             <Route path="alarms" element={<Alarms />} />
@@ -73,7 +76,7 @@ const AppRouter = () => {
             <Route path="reporting" element={<Overview />} />
             <Route path="connection" element={<Connection />} />
             <Route path="data-loggers" element={<DataLogger />} />
-            <Route path="databases" element={<Overview />} />
+            <Route path="databases" element={<TelemetryOperationsPage mode="databases" />} />
             <Route path="csm" element={<CSMPage />} />
             <Route path="thermo-vision" element={<ThermovisionPage />} />
             

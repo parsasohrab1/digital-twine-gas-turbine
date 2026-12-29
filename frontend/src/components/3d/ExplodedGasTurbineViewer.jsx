@@ -87,10 +87,16 @@ function buildPart(scene, part, status) {
     addRing(group, 0.72, 0.045, darkSteel, 0.22);
     addBladeRing(group, 0.68, 18, color);
   } else if (part.id === 'compressor') {
-    addCylinder(group, 0.94, 0.78, 1.05, darkSteel);
+    const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.94, 0.78, 1.05, 48, 1, true, Math.PI * 0.65, Math.PI * 1.3), makeMaterial(darkSteel));
+    shell.rotation.z = -Math.PI / 2;
+    shell.material.side = THREE.DoubleSide;
+    group.add(shell);
+    const rotor = new THREE.Group(); rotor.userData.componentId = part.id; rotor.userData.rotor = true;
+    group.add(rotor);
+    addCylinder(rotor, 0.24, 0.24, 1.16, steel);
     [-0.43, -0.14, 0.15, 0.43].forEach((x, i) => {
       addRing(group, 0.78 - i * 0.025, 0.035, color, x);
-      addBladeRing(group, 0.7 - i * 0.035, 16 + i * 2, steel, x);
+      addBladeRing(rotor, 0.7 - i * 0.035, 16 + i * 2, steel, x);
     });
   } else if (part.id === 'combustion') {
     addCylinder(group, 0.9, 0.9, 1.0, darkSteel);
@@ -159,12 +165,17 @@ export default function ExplodedGasTurbineViewer({
   onComponentSelect,
   exploded = 0.72,
   height = 480,
+  rotating = false,
 }) {
   const hostRef = useRef(null);
   const partsRef = useRef([]);
   const selectedRef = useRef(selectedComponent);
   const stateRef = useRef(componentStates);
   const explodedRef = useRef(exploded);
+  const rotationRef = useRef(rotating);
+  const selectRef = useRef(onComponentSelect);
+  useEffect(() => { rotationRef.current = rotating; }, [rotating]);
+  useEffect(() => { selectRef.current = onComponentSelect; }, [onComponentSelect]);
 
   useEffect(() => { selectedRef.current = selectedComponent; }, [selectedComponent]);
   useEffect(() => { stateRef.current = componentStates; }, [componentStates]);
@@ -246,7 +257,7 @@ export default function ExplodedGasTurbineViewer({
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(scene.children, true);
       const hit = hits.find((item) => item.object.userData.componentId);
-      if (hit && onComponentSelect) onComponentSelect(hit.object.userData.componentId);
+      if (hit && selectRef.current) selectRef.current(hit.object.userData.componentId);
     };
     renderer.domElement.addEventListener('click', handleClick);
 
@@ -261,7 +272,9 @@ export default function ExplodedGasTurbineViewer({
     resizeObserver.observe(host);
     resize();
 
+    let last = performance.now();
     const animate = () => {
+      const now = performance.now(); const dt = Math.min((now-last)/1000, 0.05); last=now;
       frameId = requestAnimationFrame(animate);
       const amount = explodedRef.current;
       parts.forEach((group, index) => {
@@ -269,9 +282,11 @@ export default function ExplodedGasTurbineViewer({
         group.position.x = group.userData.baseX + centeredIndex * amount * 0.34;
         const selected = group.userData.componentId === selectedRef.current;
         group.scale.setScalar(selected ? 1.09 : 1);
+        shaft.material.emissive.set(selectedRef.current === 'shaft' ? '#f4c56a' : STATUS_COLORS.unknown);
         const state = stateRef.current[group.userData.componentId]?.status || 'unknown';
         const color = STATUS_COLORS[state] || STATUS_COLORS.unknown;
         group.traverse((child) => {
+          if (child.userData.rotor && rotationRef.current) child.rotation.x += dt * 3;
           if (child.isMesh && child.material?.emissive) {
             child.material.emissive.set(selected ? '#f4c56a' : color);
             child.material.emissiveIntensity = selected ? 0.48 : 0.09;
@@ -299,7 +314,7 @@ export default function ExplodedGasTurbineViewer({
       renderer.domElement.remove();
       partsRef.current = [];
     };
-  }, [onComponentSelect]);
+  }, []);
 
   return (
     <div

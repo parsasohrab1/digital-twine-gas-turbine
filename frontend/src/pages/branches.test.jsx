@@ -2,7 +2,7 @@
 // mode, IndustrialLayout nav at different routes, PDMPage sensor/parameter
 // switches, DataLogger logger states and Alarms severity variants.
 import React from 'react';
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import Control from './Control';
@@ -12,47 +12,22 @@ import PDMPage from './industrial/PDMPage';
 import DataLogger from './DataLogger';
 import ThreeDAnalysis from './ThreeDAnalysis';
 import webSocketClient from '../api/webSocketClient';
-import { renderWithProviders, createTestStore } from '../test-utils';
+import { renderWithProviders } from '../test-utils';
+
+import apiClient from '../api/apiClient';
+import { telemetryResponse } from '../testTelemetryFixtures';
+jest.mock('../api/apiClient',()=>({__esModule:true,default:{get:jest.fn(),post:jest.fn(),interceptors:{request:{use:jest.fn()},response:{use:jest.fn()}},defaults:{headers:{}}}}));
+beforeEach(()=>{jest.clearAllMocks();apiClient.get.mockImplementation(path=>Promise.resolve({data:telemetryResponse(path)}));});
 
 const Routes = require('react-router-dom').Routes;
 const Route = require('react-router-dom').Route;
 
-describe('Control page - manual mode branches', () => {
-  test('manual mode enables sliders and highlights manual buttons', () => {
-    const store = createTestStore({
-      control: {
-        controlMode: 'manual',
-        systemState: 'paused',
-        parameters: { targetPressure: 90, targetTemperature: 80, flowRate: 460, speed: 3500 },
-        status: 'succeeded',
-      },
-    });
-    renderWithProviders(<Control />, { store });
 
-    const sliders = screen.getAllByRole('slider');
-    sliders.forEach((s) => expect(s).not.toBeDisabled());
-
-    // state chip text follows the slice
-    expect(screen.getByText(/Target Pressure: 90 bar/)).toBeInTheDocument();
-    expect(screen.getByText(/Target Temperature: 80°C/)).toBeInTheDocument();
-  });
-
-  test('manual mode renders the enabled Apply button', () => {
-    renderWithProviders(<Control />, {
-      preloadedState: {
-        control: {
-          controlMode: 'manual',
-          systemState: 'running',
-          parameters: { targetPressure: 85, targetTemperature: 75, flowRate: 450, speed: 3600 },
-          status: 'succeeded',
-        },
-      },
-    });
-    const apply = screen.getByRole('button', { name: /apply manual settings/i });
-    expect(apply).not.toBeDisabled();
-    fireEvent.click(apply);
-  });
+describe('Control page manual branch in demo',()=>{
+ test('manual mode cannot enable sliders',()=>{renderWithProviders(<Control/>,{preloadedState:{control:{controlMode:'manual',parameters:{}}}});expect(screen.queryByRole('slider')).not.toBeInTheDocument();});
+ test('guest does not see Apply button',()=>{renderWithProviders(<Control/>);expect(screen.queryByRole('button',{name:/apply manual/i})).not.toBeInTheDocument();});
 });
+
 
 describe('IndustrialLayout nav across routes', () => {
   test('marks the active nav entry for a non-index route', () => {
@@ -83,64 +58,9 @@ describe('IndustrialLayout nav across routes', () => {
   });
 });
 
-describe('PDMPage parameter variants', () => {
-  test('renders gauge panel for the default parameter set', () => {
-    jest.useFakeTimers();
-    renderWithProviders(<PDMPage />);
-    // range text renders from the selected sensor parameter
-    expect(screen.getAllByText(/Range:/i).length).toBeGreaterThan(0);
-    jest.useRealTimers();
-  });
 
-  test('AI control toggle flips the published status chip', () => {
-    jest.useFakeTimers();
-    renderWithProviders(<PDMPage />);
-    const switches = screen.queryAllByRole('checkbox');
-    if (switches.length > 1) {
-      const before = switches[1].checked;
-      act(() => {
-        fireEvent.click(switches[1]);
-      });
-      expect(switches[1].checked).toBe(!before);
-    }
-    jest.useRealTimers();
-  });
-});
-
-describe('DataLogger logger card states', () => {
-  test('renders logger rows with status chips', () => {
-    jest.useFakeTimers();
-    renderWithProviders(<DataLogger />);
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
-    expect(screen.getAllByText(/Active|Stopped|Logging/i).length).toBeGreaterThan(0);
-    jest.useRealTimers();
-  });
-});
-
-describe('Alarms severity distribution variants', () => {
-  test('empty alert window renders zeroed statistics', () => {
-    const base = createTestStore().getState().rtm;
-    renderWithProviders(<Alarms />, {
-      preloadedState: {
-        rtm: { ...base, alerts: [{ id: 'old', message: 'stale', severity: 'Info', iso_timestamp: '2000-01-01T00:00:00Z', display_timestamp: 'old' }] },
-      },
-    });
-    // the 8h filter excludes the stale alert -> zero counts render
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
-  });
-});
-
-describe('ThreeDAnalysis selects', () => {
-  test('renders analysis mode selectors', () => {
-    jest.useFakeTimers();
-    webSocketClient.connect();
-    webSocketClient.socket.connected = true;
-    renderWithProviders(<ThreeDAnalysis />);
-    const combos = screen.queryAllByRole('combobox');
-    expect(combos.length).toBeGreaterThanOrEqual(0);
-    expect(screen.getByRole('heading', { name: '3D Analysis Operations' })).toBeInTheDocument();
-    jest.useRealTimers();
-  });
-});
+test('PdM shows RUL model output',async()=>{renderWithProviders(<PDMPage/>);expect(await screen.findByText('240.50')).toBeInTheDocument();});
+test('PdM switch is replaced by read-only evidence',()=>{renderWithProviders(<PDMPage/>);expect(screen.queryByRole('switch')).not.toBeInTheDocument();});
+test('DataLogger shows evidence counts',async()=>{renderWithProviders(<DataLogger/>);expect(await screen.findByText('compressor data')).toBeInTheDocument();});
+test('Alarms filter explains empty result',async()=>{renderWithProviders(<Alarms/>);await screen.findByText('Vibration spike');fireEvent.change(screen.getByLabelText('Filter recorded alerts'),{target:{value:'absent'}});expect(screen.getByText('No matching recorded alerts')).toBeInTheDocument();});
+test('ThreeDAnalysis renders the correct heading',()=>{renderWithProviders(<ThreeDAnalysis/>);expect(screen.getByRole('heading',{name:'Digital Twin | Exploded 3D Model'})).toBeInTheDocument();});

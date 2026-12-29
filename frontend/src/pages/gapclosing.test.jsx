@@ -2,7 +2,7 @@
 // interactions (alarms stats, optimization apply, control sliders, industrial
 // controls) and router deep links.
 import React from 'react';
-import { screen, fireEvent, act, waitFor } from '@testing-library/react';
+import { screen, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import LiveChart from '../features/rtm/components/LiveChart';
@@ -16,14 +16,18 @@ import AppRouter from '../routes/AppRouter';
 import { io } from 'socket.io-client';
 import webSocketClient from '../api/webSocketClient';
 import { renderWithProviders, createTestStore } from '../test-utils';
-import { updateRtoSuggestion } from '../features/rto/rtoSlice';
+import apiClient from '../api/apiClient';
+import { telemetryResponse } from '../testTelemetryFixtures';
+jest.mock('../api/apiClient',()=>({__esModule:true,default:{get:jest.fn(),post:jest.fn(),interceptors:{request:{use:jest.fn()},response:{use:jest.fn()}},defaults:{headers:{}}}}));
+beforeEach(()=>{jest.clearAllMocks();apiClient.get.mockImplementation(path=>Promise.resolve({data:telemetryResponse(path)}));});
+
 
 jest.mock('../api/rtoApi', () => ({
   getLatestRtoSuggestion: jest.fn(),
   getEfficiencyHistory: jest.fn(() => Promise.resolve({ data: [{ t: 1, eff: 85 }] })),
 }));
 
-import { getEfficiencyHistory } from '../api/rtoApi';
+
 
 describe('Legacy/simple components', () => {
   test('LiveChart renders series and the anomaly dot renderer', () => {
@@ -110,52 +114,12 @@ describe('App websocket wiring', () => {
   });
 });
 
-describe('Alarms statistics and filtering', () => {
-  test('statistics reflect the seeded alerts and the list renders them', () => {
-    const base = createTestStore().getState().rtm;
-    const alerts = [
-      { id: 'a1', message: 'Critical vibration', severity: 'Critical', iso_timestamp: new Date().toISOString(), display_timestamp: 'now' },
-      { id: 'a2', message: 'Warning pressure', severity: 'Warning', iso_timestamp: new Date().toISOString(), display_timestamp: 'now' },
-      { id: 'a3', message: 'Info note', severity: 'Info', iso_timestamp: new Date().toISOString(), display_timestamp: 'now' },
-    ];
-    renderWithProviders(<Alarms />, {
-      preloadedState: { rtm: { ...base, alerts } },
-    });
-    // stats cards render numbers derived from the alerts
-    expect(screen.getAllByText('1').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/Critical vibration/i)).toBeInTheDocument();
-  });
-});
 
-describe('Optimization page', () => {
-  test('renders the suggestion card and applies it via snackbar', () => {
-    const store = createTestStore();
-    store.dispatch(
-      updateRtoSuggestion({ suggestion_text: 'Adjust Load Factor to 85%', action_value: 0.85 })
-    );
-    renderWithProviders(<Optimization />, { store });
-    const apply = screen.getByRole('button', { name: /apply suggestion/i });
-    fireEvent.click(apply);
-    expect(store.getState().ui.notification.open).toBe(true);
-  });
+test('Alarms display stored alert instead of fabricated counters',async()=>{renderWithProviders(<Alarms/>);expect(await screen.findByText('Vibration spike')).toBeInTheDocument();});
+test('Optimization displays advisory without apply command',async()=>{renderWithProviders(<Optimization/>);expect(await screen.findByText('Review efficiency advisory')).toBeInTheDocument();expect(screen.queryByRole('button',{name:/apply suggestion/i})).not.toBeInTheDocument();});
+test('fetches efficiency history on mount',async()=>{renderWithProviders(<Optimization/>);await waitFor(()=>expect(apiClient.get).toHaveBeenCalledWith('/rto/efficiency_history',expect.anything()));});
+test('Control keeps physical requests disabled',()=>{renderWithProviders(<Control/>);expect(screen.getByText(/Physical writes are disabled/)).toBeInTheDocument();expect(apiClient.post).not.toHaveBeenCalled();});
 
-  test('fetches the efficiency history on mount', async () => {
-    getEfficiencyHistory.mockClear();
-    renderWithProviders(<Optimization />);
-    await waitFor(() => expect(getEfficiencyHistory).toHaveBeenCalled());
-  });
-});
-
-describe('Control page parameter changes', () => {
-  test('slider change stores the local parameter', () => {
-    const store = createTestStore();
-    renderWithProviders(<Control />, { store });
-    const slider = screen.getAllByRole('slider')[0];
-    fireEvent.change(slider, { target: { value: '95' } });
-    // MUI slider keyboard/change path: dispatch local parameters
-    expect(store.getState().control.parameters.targetPressure).toBeGreaterThanOrEqual(50);
-  });
-});
 
 describe('GraphAnalysis sensor selection', () => {
   test('renders the analysis query form', () => {

@@ -14,15 +14,7 @@ export const postControlUpdate = createAsyncThunk('control/postUpdate', async (s
 });
 
 const initialState = {
-  controlMode: 'auto',
-  systemState: 'running',
-  parameters: {
-    targetPressure: 85,
-    targetTemperature: 75,
-    flowRate: 450,
-    speed: 3600,
-  },
-  status: 'idle',
+  controlMode: null, systemState: null, parameters: {}, status: 'idle',
 };
 
 const controlSlice = createSlice({

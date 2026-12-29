@@ -14,14 +14,18 @@ import Alarms from './Alarms';
 import Optimization from './Optimization';
 import Maintenance from './Maintenance';
 import GraphAnalysis from './GraphAnalysis';
-import { renderWithProviders, createTestStore, sensorPoint } from '../test-utils';
+import { renderWithProviders, createTestStore } from '../test-utils';
 
 jest.mock('../api/predictionApi', () => ({
   getLatestRul: jest.fn(),
   getLatestRtoSuggestion: jest.fn(),
 }));
 
-import { getLatestRul } from '../api/predictionApi';
+import apiClient from '../api/apiClient';
+import { telemetryResponse } from '../testTelemetryFixtures';
+jest.mock('../api/apiClient',()=>({__esModule:true,default:{get:jest.fn(),post:jest.fn(),interceptors:{request:{use:jest.fn()},response:{use:jest.fn()}},defaults:{headers:{}}}}));
+beforeEach(()=>{jest.clearAllMocks();apiClient.get.mockImplementation(path=>Promise.resolve({data:telemetryResponse(path)}));});
+
 
 const authState = (over = {}) => ({
   token: null,
@@ -86,180 +90,33 @@ describe('Login page', () => {
   });
 });
 
-describe('Overview page', () => {
-  test('dispatches the RUL fetch and shows loading state without data', () => {
-    const store = createTestStore();
-    renderWithProviders(<Overview />, { store });
-    expect(store.getState().pdm.status).toBe('loading');
-    expect(screen.getByText(/System Status/i)).toBeInTheDocument();
-    // RUL value placeholder while loading
-    expect(screen.getByText('...')).toBeInTheDocument();
-  });
 
-  test('shows Normal status when RUL is healthy', async () => {
-    const demo = createTestStore().getState().rtm; // slice demo data
-    getLatestRul.mockResolvedValue({ data: { rul_value: 118.4 } });
-    renderWithProviders(<Overview />, {
-      preloadedState: { rtm: { ...demo, isConnected: true } },
-    });
-    // the page refetches RUL on mount and renders the status once it arrives
-    await waitFor(() => expect(screen.getAllByText('Normal').length).toBeGreaterThan(0));
-    expect(screen.getByText('118')).toBeInTheDocument();
-  });
-
-  test('shows Warning for moderate RUL', async () => {
-    const demo = createTestStore().getState().rtm;
-    getLatestRul.mockResolvedValue({ data: { rul_value: 15 } });
-    renderWithProviders(<Overview />, { preloadedState: { rtm: { ...demo } } });
-    await waitFor(() => expect(screen.getAllByText('Warning').length).toBeGreaterThan(0));
-  });
-
-  test('average efficiency is computed from live data', () => {
-    const points = [sensorPoint({ Efficiency: 80 }), sensorPoint({ Efficiency: 90 })];
-    renderWithProviders(<Overview />, {
-      preloadedState: {
-        rtm: { liveData: points, alerts: [], isConnected: true },
-        pdm: { data: { rul_value: 50 }, status: 'succeeded', error: null },
-      },
-    });
-    expect(screen.getByText('85.0')).toBeInTheDocument();
-  });
+describe('Overview reporting from persisted feeds',()=>{
+ test('displays RUL and runtime probes',async()=>{renderWithProviders(<Overview/>);expect(await screen.findByText('240.50')).toBeInTheDocument();expect(screen.getByText('Runtime service health (direct probes and Prometheus)')).toBeInTheDocument();});
+ test('never offers advisory execution',()=>{renderWithProviders(<Overview/>);expect(screen.queryByRole('button',{name:/apply suggestion/i})).not.toBeInTheDocument();});
+ test('reports missing stored prediction',async()=>{apiClient.get.mockImplementation(p=>Promise.resolve({data:p==='/predict/rul'?{}:telemetryResponse(p)}));renderWithProviders(<Overview/>);expect(await screen.findByText('No persisted recommendation available.')).toBeInTheDocument();});
+ test('reports real MySQL count',async()=>{renderWithProviders(<Overview/>);expect(await screen.findByText('compressor data')).toBeInTheDocument();});
 });
-
-describe('Monitoring page (product honesty)', () => {
-  test('labels synthetic data as Simulation when no live data exists', () => {
-    const demo = createTestStore().getState().rtm;
-    renderWithProviders(<Monitoring />, {
-      preloadedState: { rtm: { ...demo, liveData: [], isConnected: false } },
-    });
-    const badge = screen.getByTestId('data-source-badge');
-    expect(badge).toHaveTextContent('Simulation (demo data)');
-    expect(screen.getAllByTestId('recharts-LineChart').length).toBeGreaterThan(0);
-  });
-
-  test('prefers REAL live data over the synthetic series and labels it Live', () => {
-    const points = Array.from({ length: 100 }, (_, i) =>
-      sensorPoint({ time_id: `L${i}`, Vibration: 5 + i * 0.01 })
-    );
-    renderWithProviders(<Monitoring />, {
-      preloadedState: { rtm: { liveData: points, alerts: [], isConnected: true } },
-    });
-    const badge = screen.getByTestId('data-source-badge');
-    expect(badge).toHaveTextContent('Live data');
-    expect(badge).not.toHaveTextContent('Simulation');
-  });
-
-  test('time-range buttons filter the displayed window', () => {
-    const now = Date.now();
-    const points = [
-      sensorPoint({ time_id: 'old', timestamp: new Date(now - 9 * 60 * 60 * 1000).toISOString() }),
-      sensorPoint({ time_id: 'recent', timestamp: new Date(now - 5 * 60 * 1000).toISOString() }),
-    ];
-    renderWithProviders(<Monitoring />, {
-      preloadedState: { rtm: { liveData: points, alerts: [], isConnected: true } },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: '10m' }));
-    // only the recent point survives the 10-minute filter
-    expect(screen.getByTestId('data-source-badge')).toHaveTextContent('Live data');
-    fireEvent.click(screen.getByRole('button', { name: '8h' }));
-    expect(screen.getByRole('button', { name: '8h' }).className).toContain('MuiButton-contained');
-  });
-
-  test('connection chip reflects the websocket state', () => {
-    const demo = createTestStore().getState().rtm;
-    renderWithProviders(<Monitoring />, {
-      preloadedState: { rtm: { ...demo, liveData: [], isConnected: false } },
-    });
-    expect(screen.getByText('Disconnected')).toBeInTheDocument();
-  });
+describe('Monitoring product honesty',()=>{
+ test('labels replay and never claims field telemetry',()=>{renderWithProviders(<Monitoring/>);expect(screen.getByText(/not live plant instrumentation/)).toBeInTheDocument();});
+ test('displays recorded DVR status',async()=>{renderWithProviders(<Monitoring/>);expect(await screen.findByText('Persisted DVR validation')).toBeInTheDocument();await waitFor(()=>expect(apiClient.get).toHaveBeenCalledWith('/data/dvr/latest?limit=3',expect.anything()));});
+ test('refresh fetches data',async()=>{renderWithProviders(<Monitoring/>);await waitFor(()=>expect(apiClient.get).toHaveBeenCalledWith('/data/real-time',expect.anything()));fireEvent.click(screen.getByRole('button',{name:'Refresh data'}));});
+ test('unmapped assembly stays explicit',()=>{renderWithProviders(<Monitoring/>,{route:'/?component=turbine'});expect(screen.getByText(/No independently mapped sensor channels/)).toBeInTheDocument();});
 });
-
-describe('Control page', () => {
-  test('fetches control status on mount and renders the panel', () => {
-    const store = createTestStore();
-    renderWithProviders(<Control />, { store });
-    expect(screen.getByText(/Operational Mode/i)).toBeInTheDocument();
-    expect(screen.getByText(/Manual Parameters/i)).toBeInTheDocument();
-    expect(screen.getByText(/Target Pressure: 85 bar/)).toBeInTheDocument();
-    expect(screen.getByText(/Target Temperature: 75°C/)).toBeInTheDocument();
-  });
-
-  test('mode and state buttons dispatch control updates', () => {
-    const store = createTestStore();
-    renderWithProviders(<Control />, { store });
-    fireEvent.click(screen.getByRole('button', { name: 'Manual' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
-    // the thunks run through the (unmocked) API and must not crash the UI
-    expect(screen.getByText(/Operational Mode/i)).toBeInTheDocument();
-  });
-
-  test('Apply Settings dispatches the local parameters', () => {
-    renderWithProviders(<Control />);
-    const apply = screen.getByRole('button', { name: /apply manual settings/i });
-    // in auto mode the manual apply button is disabled
-    expect(apply).toBeDisabled();
-  });
-
-  test('manual sliders are disabled in auto mode', () => {
-    renderWithProviders(<Control />);
-    const sliders = screen.getAllByRole('slider');
-    expect(sliders.length).toBeGreaterThan(0);
-    sliders.forEach((s) => expect(s).toBeDisabled());
-  });
+describe('Control page read-only',()=>{
+ test('shows physical write restriction',()=>{renderWithProviders(<Control/>);expect(screen.getByText(/Physical writes are disabled/)).toBeInTheDocument();});
+ test('guest sees optional login',()=>{renderWithProviders(<Control/>);expect(screen.getByRole('link',{name:/Optional login/i})).toBeInTheDocument();});
+ test('no write buttons',()=>{renderWithProviders(<Control/>);expect(screen.queryByRole('button',{name:/apply manual|stop|start/i})).not.toBeInTheDocument();});
+ test('manual state does not bypass read-only status',()=>{renderWithProviders(<Control/>,{preloadedState:{control:{controlMode:'manual',parameters:{}}}});expect(screen.queryByRole('slider')).not.toBeInTheDocument();expect(apiClient.post).not.toHaveBeenCalled();});
 });
-
-describe('Alarms page', () => {
-  test('renders alarm statistics from the slice state', () => {
-    const store = createTestStore();
-    renderWithProviders(<Alarms />, { store });
-    // the page computes stats from the slice's demo alerts
-    expect(screen.getAllByText(/Critical/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Warning/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Resolved/i).length).toBeGreaterThan(0);
-  });
-
-  test('renders the anomaly-cause distribution section', () => {
-    renderWithProviders(<Alarms />);
-    expect(screen.getAllByText(/Anomaly/i).length).toBeGreaterThan(0);
-  });
+describe('Alarms',()=>{
+ test('lists persisted alerts',async()=>{renderWithProviders(<Alarms/>);expect(await screen.findByText('Vibration spike')).toBeInTheDocument();});
+ test('filter removes unmatched alert',async()=>{renderWithProviders(<Alarms/>);await screen.findByText('Vibration spike');fireEvent.change(screen.getByLabelText('Filter recorded alerts'),{target:{value:'missing'}});expect(screen.getByText('No matching recorded alerts')).toBeInTheDocument();});
 });
-
-describe('Optimization page', () => {
-  test('renders the RTO suggestion panel', () => {
-    renderWithProviders(<Optimization />);
-    expect(screen.getByText(/Efficiency Trend/i)).toBeInTheDocument();
-  });
+test('Optimization shows RTO advisory',async()=>{renderWithProviders(<Optimization/>);expect(await screen.findByText('Review efficiency advisory')).toBeInTheDocument();});
+describe('Maintenance',()=>{
+ test('missing data is explicit',async()=>{apiClient.get.mockImplementation(p=>p==='/predict/rul'?Promise.reject(new Error('network')):Promise.resolve({data:telemetryResponse(p)}));renderWithProviders(<Maintenance/>);expect(await screen.findByText('No persisted recommendation available.')).toBeInTheDocument();});
+ test('shows stored RUL',async()=>{renderWithProviders(<Maintenance/>);expect(await screen.findByText('240.50')).toBeInTheDocument();});
+ test('shows model caveat',()=>{renderWithProviders(<Maintenance/>);expect(screen.getByText(/not a certified remaining-life estimate/)).toBeInTheDocument();});
 });
-
-describe('Maintenance page', () => {
-  test('shows the error state when the prediction fetch fails', async () => {
-    getLatestRul.mockRejectedValue({ response: { data: { error: 'no model' } } });
-    renderWithProviders(<Maintenance />);
-    // the slice surfaces the API's error payload ({error: "no model"}) and
-    // the page renders it readably
-    await waitFor(() => expect(screen.getByText(/no model/i)).toBeInTheDocument());
-  });
-
-  test('shows a spinner while fetching', () => {
-    getLatestRul.mockReturnValue(new Promise(() => {})); // never settles
-    renderWithProviders(<Maintenance />);
-    expect(screen.getByRole('progressbar')).toBeInTheDocument();
-  });
-
-  test('shows the RUL value and maintenance context when loaded', async () => {
-    getLatestRul.mockResolvedValue({
-      data: { rul_value: 240.5, prediction_time: '2026-01-01T00:00:00Z' },
-    });
-    renderWithProviders(<Maintenance />);
-    await waitFor(() => expect(screen.getByText('240.50')).toBeInTheDocument());
-    expect(screen.getByText(/days/i)).toBeInTheDocument();
-  });
-});
-
-describe('GraphAnalysis page', () => {
-  test('renders the analysis selector and prompts for parameters', () => {
-    renderWithProviders(<GraphAnalysis />);
-    expect(screen.getAllByText(/Sensor/i).length).toBeGreaterThan(0);
-  });
-});
+test('GraphAnalysis renders the sensor selector',()=>{renderWithProviders(<GraphAnalysis/>);expect(screen.getByRole('combobox',{name:'Sensor channel'})).toBeInTheDocument();});

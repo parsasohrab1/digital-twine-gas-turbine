@@ -32,6 +32,9 @@ const rootReducer = combineReducers({
 const persistConfig = {
   key: 'root',
   storage,
+  version: 2,
+  whitelist: ['auth'],
+  migrate: async (state) => state ? { auth: state.auth, _persist: state._persist } : state,
 };
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);

@@ -139,7 +139,7 @@ def require_auth(f):
                 and request.method == "GET"
                 and request.path in {
                     "/api/data/get_live_data", "/api/data/get_all_data", "/api/data/real-time",
-                    "/api/data/dvr/latest", "/api/predict/rul",
+                    "/api/data/dvr/latest", "/api/data/series", "/api/data/operations", "/api/predict/rul",
                     "/api/predict/predict_vibration", "/api/predict/predict_dart",
                     "/api/predict/predict_status", "/api/rto/efficiency_history",
                     "/api/rto/suggestion",

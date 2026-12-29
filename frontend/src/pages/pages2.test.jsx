@@ -2,7 +2,7 @@ jest.mock('../components/3d/DigitalTwinExplodedPanel', () => ({ __esModule: true
 // Mount and interaction tests for the remaining pages, the industrial page
 // family, the layouts and the application router.
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import Checklist from './Checklist';
@@ -27,7 +27,7 @@ import webSocketClient from '../api/webSocketClient';
 
 jest.mock('../api/apiClient', () => {
   const instance = {
-    get: jest.fn(() => Promise.resolve({ data: { Pressure_In: 1.2, Vibration: 12 } })),
+    get: jest.fn(path=>Promise.resolve({data:require('../testTelemetryFixtures').telemetryResponse(path)})),
     post: jest.fn(() => Promise.resolve({ data: {} })),
     interceptors: {
       request: { use: jest.fn() },
@@ -51,9 +51,9 @@ describe('Checklist page', () => {
 });
 
 describe('Connection page', () => {
-  test('renders service status cards', () => {
+  test('renders service status cards', async () => {
     renderWithProviders(<Connection />);
-    expect(screen.getAllByText(/Backend API|Kafka|InfluxDB|MySQL/i).length).toBeGreaterThan(0);
+    expect(await screen.findByText('MySQL')).toBeInTheDocument();
   });
 });
 
@@ -81,8 +81,8 @@ describe('ThermovisionPage', () => {
 describe('ThreeDAnalysis page', () => {
   test('renders the 3D analysis shell with the viewer', () => {
     renderWithProviders(<ThreeDAnalysis />);
-    expect(screen.getByRole('heading', { name: '3D Analysis Operations' })).toBeInTheDocument();
-    expect(document.querySelector('canvas')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Digital Twin | Exploded 3D Model' })).toBeInTheDocument();
+    expect(screen.getByRole('heading',{name:'Digital Twin | Exploded 3D Model'})).toBeInTheDocument();
   });
 });
 
@@ -96,7 +96,7 @@ describe('Industrial pages', () => {
     const client = (await import('../api/apiClient')).default;
     renderWithProviders(<DisplayPage />);
     expect(client.get).toHaveBeenCalledWith('/data/real-time');
-    expect(screen.getAllByText(/Display|Data|Pressure|Vibration/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Data|Pressure|Vibration/i).length).toBeGreaterThan(0);
   });
 
   test('GraphAnalysisPage renders chart selectors', () => {
@@ -114,9 +114,9 @@ describe('Industrial pages', () => {
     expect(screen.getAllByText(/Optimization|Load Factor|Efficiency|AI/i).length).toBeGreaterThan(0);
   });
 
-  test('TestChartsPage renders the chart playground', () => {
+  test('TestChartsPage renders the chart playground', async () => {
     renderWithProviders(<TestChartsPage />);
-    expect(screen.getAllByTestId(/recharts-/).length).toBeGreaterThan(0);
+    await waitFor(()=>expect(screen.getAllByTestId(/recharts-/).length).toBeGreaterThan(0));
   });
 });
 

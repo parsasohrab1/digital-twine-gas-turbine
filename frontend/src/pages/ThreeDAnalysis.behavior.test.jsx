@@ -1,51 +1,13 @@
-// Behavioral tests for the ThreeDAnalysis page: component table selection,
-// detail panel visibility and the heatmap/labels switches. All state-driven,
-// no network access.
 import React from 'react';
-import { screen, fireEvent } from '@testing-library/react';
-import '@testing-library/jest-dom';
+import { screen, fireEvent, within } from '@testing-library/react';
+import { renderWithProviders } from '../test-utils';
+import { telemetryResponse } from '../testTelemetryFixtures';
+import apiClient from '../api/apiClient';
+jest.mock('../api/apiClient',()=>({__esModule:true,default:{get:jest.fn(),post:jest.fn()}}));
+beforeEach(()=>{jest.clearAllMocks();apiClient.get.mockImplementation(path=>Promise.resolve({data:telemetryResponse(path)}));});
 
 import ThreeDAnalysis from './ThreeDAnalysis';
-import { renderWithProviders } from '../test-utils';
-
-const rowOf = (name) =>
-  screen
-    .getAllByText(name)
-    .map((el) => el.closest('tr'))
-    .find(Boolean);
-
-describe('ThreeDAnalysis interactions', () => {
-  test('renders the component table with all modeled stages', () => {
-    renderWithProviders(<ThreeDAnalysis />);
-    expect(rowOf('Inlet Guide Vanes')).toBeInTheDocument();
-    expect(rowOf('Compressor Stage 2')).toBeInTheDocument();
-    expect(rowOf('Combustion Chamber')).toBeInTheDocument();
-  });
-
-  test('selecting a row opens the detail panel for the chosen component', () => {
-    renderWithProviders(<ThreeDAnalysis />);
-    expect(screen.queryByText(/Temp:/)).not.toBeInTheDocument();
-
-    fireEvent.click(rowOf('Compressor Stage 2'));
-    // detail panel for the selected component becomes visible
-    expect(screen.getAllByText(/Temp:/).length).toBeGreaterThan(0);
-
-    // switching the selection to a Normal component keeps the panel in sync
-    fireEvent.click(rowOf('Inlet Guide Vanes'));
-    expect(screen.getAllByText(/420.0/).length).toBeGreaterThan(0);
-  });
-
-  test('heatmap and labels switches toggle their state', () => {
-    renderWithProviders(<ThreeDAnalysis />);
-    const switches = screen.getAllByRole('switch');
-    expect(switches.length).toBeGreaterThanOrEqual(2);
-    const checkedOf = (el) => {
-      const input = el.querySelector('input') || el;
-      return input.checked;
-    };
-    const before = switches.map(checkedOf);
-    fireEvent.click(switches[0]);
-    const after = switches.map(checkedOf);
-    expect(after[0]).not.toBe(before[0]);
-  });
-});
+jest.mock('../components/3d/ExplodedGasTurbineViewer',()=>({__esModule:true,default:()=>require("react").createElement("canvas",{"aria-label":"Interactive exploded 3D gas turbine model"})}));
+test('assembly table includes mapped and unmapped stages',()=>{renderWithProviders(<ThreeDAnalysis/>);const table=screen.getByRole('table',{name:'SGT400 assembly telemetry mapping'});expect(within(table).getByRole('button',{name:'Inlet / IGV'})).toBeInTheDocument();expect(within(table).getByRole('button',{name:'Compressor'})).toBeInTheDocument();expect(within(table).getByRole('button',{name:'Combustion chamber'})).toBeInTheDocument();});
+test('selecting turbine keeps the absence of independent sensors explicit',()=>{renderWithProviders(<ThreeDAnalysis/>);const table=screen.getByRole('table',{name:'SGT400 assembly telemetry mapping'});fireEvent.click(within(table).getByRole('button',{name:'Turbine stages'}));expect(screen.getByText(/No independent sensor mapping for this assembly/)).toBeInTheDocument();expect(screen.getAllByRole('link',{name:'DVR'})[0]).toHaveAttribute('href','/dvr?component=turbine');});
+test('rotor illustration toggles, without claiming actual RPM',()=>{renderWithProviders(<ThreeDAnalysis/>);fireEvent.click(screen.getByRole('button',{name:'Start rotor illustration'}));expect(screen.getByRole('button',{name:'Stop rotor illustration'})).toBeInTheDocument();expect(screen.getByText(/actual shaft RPM is not available/i)).toBeInTheDocument();expect(screen.getByRole('slider',{name:'Exploded view amount'})).toBeInTheDocument();});

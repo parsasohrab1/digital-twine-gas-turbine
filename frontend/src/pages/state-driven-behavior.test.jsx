@@ -1,7 +1,7 @@
 // State-driven behavioral tests: Optimization suggestion card states,
 // Checklist completion interactions, and extended RTO AI decision ticks.
 import React from 'react';
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 
 import Optimization from './Optimization';
@@ -9,37 +9,18 @@ import Checklist from './Checklist';
 import RealTimeOptimizationPage from './industrial/RealTimeOptimizationPage';
 import { renderWithProviders } from '../test-utils';
 
-describe('Optimization suggestion card states', () => {
-  test('loading state renders a progress bar', () => {
-    renderWithProviders(<Optimization />, {
-      preloadedState: { rto: { suggestion: null, status: 'loading', error: null } },
-    });
-    expect(screen.getAllByRole('progressbar').length).toBeGreaterThan(0);
-  });
+import apiClient from '../api/apiClient';
+import { telemetryResponse } from '../testTelemetryFixtures';
+jest.mock('../api/apiClient',()=>({__esModule:true,default:{get:jest.fn(),post:jest.fn(),interceptors:{request:{use:jest.fn()},response:{use:jest.fn()}},defaults:{headers:{}}}}));
+beforeEach(()=>{jest.clearAllMocks();apiClient.get.mockImplementation(path=>Promise.resolve({data:telemetryResponse(path)}));});
 
-  test('failed state shows the awaiting-suggestion fallback', () => {
-    renderWithProviders(<Optimization />, {
-      preloadedState: { rto: { suggestion: null, status: 'failed', error: null } },
-    });
-    expect(screen.getByText(/Awaiting new RTO suggestion/i)).toBeInTheDocument();
-  });
 
-  test('success state renders the suggestion and apply action', () => {
-    renderWithProviders(<Optimization />, {
-      preloadedState: {
-        rto: {
-          suggestion: {
-            suggestion_text: 'Increase compressor inlet pressure by 2%',
-            expected_gain: '+1.8%',
-          },
-          status: 'success',
-          error: null,
-        },
-      },
-    });
-    expect(screen.getByText(/Increase compressor inlet pressure/i)).toBeInTheDocument();
-  });
+describe('Optimization advisory states',()=>{
+ test('loading never claims an advisory',()=>{apiClient.get.mockReturnValue(new Promise(()=>{}));renderWithProviders(<Optimization/>);expect(screen.getByText('No advisory available.')).toBeInTheDocument();});
+ test('failed response remains unavailable',async()=>{apiClient.get.mockRejectedValue(new Error('offline'));renderWithProviders(<Optimization/>);await waitFor(()=>expect(screen.getAllByText('unavailable').length).toBeGreaterThan(0));expect(screen.getByText('No advisory available.')).toBeInTheDocument();});
+ test('success renders persisted advisory without apply action',async()=>{renderWithProviders(<Optimization/>);expect(await screen.findByText('Review efficiency advisory')).toBeInTheDocument();expect(screen.queryByRole('button',{name:/apply suggestion/i})).not.toBeInTheDocument();});
 });
+
 
 describe('Checklist completion behavior', () => {
   const checklistState = {
@@ -90,21 +71,4 @@ describe('Checklist completion behavior', () => {
   });
 });
 
-describe('RTO AI decision engine (extended ticks)', () => {
-  test('repeated ticks exercise multiple decision types and targets', () => {
-    jest.useFakeTimers();
-    renderWithProviders(<RealTimeOptimizationPage />);
-    // 12 ticks x 5s: the random decision generator rotates across
-    // monitor/optimize/adjust and the Fuel/Pressure/Air/Temperature targets
-    for (let i = 0; i < 12; i++) {
-      act(() => {
-        jest.advanceTimersByTime(5000);
-      });
-    }
-    const text = document.body.textContent;
-    expect(/Optimizing|Analyzing|Evaluating/.test(text)).toBe(true);
-    // the decision counter must have advanced beyond its initial 127
-    expect(text).not.toMatch(/Decisions:?\s*127/);
-    jest.useRealTimers();
-  });
-});
+test('RTO refresh retrieves the persisted suggestion without commands',async()=>{renderWithProviders(<RealTimeOptimizationPage/>);await screen.findByText('Review efficiency advisory');apiClient.get.mockClear();fireEvent.click(screen.getByRole('button',{name:'Refresh data'}));await waitFor(()=>expect(apiClient.get).toHaveBeenCalledWith('/rto/suggestion',expect.anything()));expect(apiClient.post).not.toHaveBeenCalled();});

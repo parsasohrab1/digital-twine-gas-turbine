@@ -210,7 +210,6 @@ describe('controlSlice', () => {
     const store = buildStore();
     store.dispatch(setLocalParameters({ targetTemperature: 80 }));
     expect(store.getState().control.parameters).toMatchObject({
-      targetPressure: 85,
       targetTemperature: 80,
     });
   });
@@ -219,7 +218,7 @@ describe('controlSlice', () => {
     getControlStatus.mockRejectedValue(new Error('down'));
     const store = buildStore();
     await store.dispatch(fetchControlStatus());
-    expect(store.getState().control.controlMode).toBe('auto');
+    expect(store.getState().control.controlMode).toBeNull();
   });
 });
 

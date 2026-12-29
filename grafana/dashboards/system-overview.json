@@ -1,99 +1,151 @@
 {
-    "title":  "System Overview",
-    "tags":  [
-                 "system",
-                 "overview"
-             ],
-    "timezone":  "browser",
-    "panels":  [
-                   {
-                       "title":  "API Request Rate",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(api_requests_total[5m])",
-                                           "legendFormat":  "{{method}} {{endpoint}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  1,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  0
-                                   }
-                   },
-                   {
-                       "title":  "API Latency",
-                       "targets":  [
-                                       {
-                                           "expr":  "histogram_quantile(0.95, api_request_duration_seconds_bucket)",
-                                           "legendFormat":  "95th percentile"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  9,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  8
-                                   }
-                   },
-                   {
-                       "title":  "Kafka Consumer Lag",
-                       "targets":  [
-                                       {
-                                           "expr":  "kafka_consumer_lag_seconds",
-                                           "legendFormat":  "{{topic}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  17,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  16
-                                   }
-                   },
-                   {
-                       "title":  "DVR Corrections",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(dvr_corrections_total[5m])",
-                                           "legendFormat":  "{{correction_type}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  25,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  24
-                                   }
-                   },
-                   {
-                       "title":  "RTM Anomalies",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(rtm_anomalies_detected_total[5m])",
-                                           "legendFormat":  "{{anomaly_type}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  33,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  32
-                                   }
-                   }
-               ],
-    "id":  null,
-    "uid":  "system-overview",
-    "schemaVersion":  39,
-    "version":  1
+  "title": "System Overview",
+  "tags": [
+    "system",
+    "overview"
+  ],
+  "timezone": "browser",
+  "panels": [
+    {
+      "title": "API Request Rate",
+      "targets": [
+        {
+          "expr": "rate(api_requests_total[5m])",
+          "legendFormat": "{{method}} {{endpoint}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 1,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      }
+    },
+    {
+      "title": "API Latency",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(api_request_duration_seconds_bucket[5m])))",
+          "legendFormat": "p95 (seconds)",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 9,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      }
+    },
+    {
+      "title": "Kafka Consumer Throughput",
+      "targets": [
+        {
+          "expr": "sum by (topic) (rate(kafka_messages_consumed_total[5m]))",
+          "legendFormat": "{{topic}} messages/s",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 17,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Measured consumer throughput. Lag instrumentation is not wired in this deployment."
+    },
+    {
+      "title": "DVR Corrections",
+      "targets": [
+        {
+          "expr": "sum(rate(dvr_corrections_total[5m])) or (0 * (sum(rate(dvr_validations_total[5m])) > 0))",
+          "legendFormat": "Corrections/s",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 25,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Zero only when validation activity is observed and no corrections are recorded; absent validation stays unavailable."
+    },
+    {
+      "title": "RTM Anomalies",
+      "targets": [
+        {
+          "expr": "rate(rtm_anomalies_detected_total[5m])",
+          "legendFormat": "{{anomaly_type}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 33,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 32
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      }
+    }
+  ],
+  "id": null,
+  "uid": "system-overview",
+  "schemaVersion": 39,
+  "version": 2,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "5s"
 }

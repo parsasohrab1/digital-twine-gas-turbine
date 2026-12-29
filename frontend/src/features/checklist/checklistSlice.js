@@ -4,10 +4,10 @@ import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
   items: [
-    { 
-      id: 1, 
-      text: "Pre-startup inspection completed", 
-      checked: true, 
+    {
+      id: 1,
+      text: "Pre-startup inspection completed",
+      checked: false,
       category: "Startup",
       description: "Complete visual and physical inspection of all turbine components before startup",
       details: "Walk around inspection checking for loose components, leaks, foreign objects, and structural integrity",
@@ -17,10 +17,10 @@ const initialState = {
       frequency: "Before each startup after >24hr shutdown",
       criticalNote: "Failure to complete inspection may result in catastrophic damage"
     },
-    { 
-      id: 2, 
-      text: "Oil levels verified", 
-      checked: true, 
+    {
+      id: 2,
+      text: "Oil levels verified",
+      checked: false,
       category: "Lubrication",
       description: "Verify lubrication oil levels are within acceptable operating range",
       details: "Check oil reservoir sight glass and measure oil level using dipstick method",
@@ -31,10 +31,10 @@ const initialState = {
       frequency: "Daily before startup",
       criticalNote: "Low oil levels can cause bearing failure within minutes of operation"
     },
-    { 
-      id: 3, 
-      text: "Pressure sensors calibrated", 
-      checked: false, 
+    {
+      id: 3,
+      text: "Pressure sensors calibrated",
+      checked: false,
       category: "Sensors",
       description: "Calibrate inlet and outlet pressure transmitters against reference standards",
       details: "Multi-point calibration check using precision pressure gauges at 0%, 25%, 50%, 75%, and 100% span",
@@ -46,10 +46,10 @@ const initialState = {
       frequency: "Monthly or after any maintenance",
       criticalNote: "Inaccurate pressure readings can lead to surge conditions or compressor damage"
     },
-    { 
-      id: 4, 
-      text: "Temperature probes tested", 
-      checked: true, 
+    {
+      id: 4,
+      text: "Temperature probes tested",
+      checked: false,
       category: "Sensors",
       description: "Verify accuracy of RTD and thermocouple temperature sensors",
       details: "Test exhaust gas, bearing, and oil temperature sensors using calibrated temperature source",
@@ -61,10 +61,10 @@ const initialState = {
       frequency: "Quarterly",
       criticalNote: "Failed temperature sensors can mask overheat conditions leading to thermal damage"
     },
-    { 
-      id: 5, 
-      text: "Vibration monitoring active", 
-      checked: false, 
+    {
+      id: 5,
+      text: "Vibration monitoring active",
+      checked: false,
       category: "Monitoring",
       description: "Confirm vibration monitoring system is operational and collecting data",
       details: "Verify all accelerometers are functioning and data is being logged to monitoring system",
@@ -76,10 +76,10 @@ const initialState = {
       frequency: "Continuous monitoring during operation",
       criticalNote: "Vibration monitoring is primary indicator of bearing wear, imbalance, and misalignment"
     },
-    { 
-      id: 6, 
-      text: "Emergency shutdown tested", 
-      checked: true, 
+    {
+      id: 6,
+      text: "Emergency shutdown tested",
+      checked: false,
       category: "Safety",
       description: "Test emergency shutdown (ESD) system functionality",
       details: "Verify ESD push buttons, remote triggers, and automatic trip conditions function correctly",
@@ -90,10 +90,10 @@ const initialState = {
       frequency: "Monthly",
       criticalNote: "ESD system must be functional before every startup. SIL-2 rated system required per safety analysis."
     },
-    { 
-      id: 7, 
-      text: "Inlet filters inspected", 
-      checked: false, 
+    {
+      id: 7,
+      text: "Inlet filters inspected",
+      checked: false,
       category: "Maintenance",
       description: "Inspect and clean inlet air filters to ensure adequate airflow",
       details: "Check filter differential pressure and physical condition. Clean or replace as needed.",
@@ -105,10 +105,10 @@ const initialState = {
       frequency: "Weekly inspection, Replace per schedule or condition",
       criticalNote: "Dirty filters reduce mass flow, increase compressor inlet temp, and decrease efficiency by 2-5%"
     },
-    { 
-      id: 8, 
-      text: "Outlet valves operational", 
-      checked: true, 
+    {
+      id: 8,
+      text: "Outlet valves operational",
+      checked: false,
       category: "Operations",
       description: "Verify compressor outlet control valves operate smoothly throughout full range",
       details: "Test anti-surge valve, bypass valve, and discharge isolation valves for proper operation",
@@ -119,10 +119,10 @@ const initialState = {
       frequency: "Monthly functional test, Quarterly stroke test",
       criticalNote: "Anti-surge valve failure can result in compressor surge causing severe damage in seconds"
     },
-    { 
-      id: 9, 
-      text: "Fuel system pressure check", 
-      checked: true, 
+    {
+      id: 9,
+      text: "Fuel system pressure check",
+      checked: false,
       category: "Startup",
       description: "Verify fuel gas supply pressure and quality meet specifications",
       details: "Check fuel gas pressure, temperature, and perform leak test on fuel system",
@@ -134,10 +134,10 @@ const initialState = {
       frequency: "Before each startup",
       criticalNote: "Fuel leaks present explosion hazard. Low pressure causes flame instability and turbine trip."
     },
-    { 
-      id: 10, 
-      text: "Cooling water flow verified", 
-      checked: true, 
+    {
+      id: 10,
+      text: "Cooling water flow verified",
+      checked: false,
       category: "Lubrication",
       description: "Verify cooling water system flow rate and temperature",
       details: "Check oil cooler water flow, inlet/outlet temperatures, and system pressure",
@@ -149,10 +149,10 @@ const initialState = {
       frequency: "Daily",
       criticalNote: "Cooling water loss can cause oil overheat leading to bearing failure within 10-15 minutes"
     },
-    { 
-      id: 11, 
-      text: "Flow meters calibrated", 
-      checked: false, 
+    {
+      id: 11,
+      text: "Flow meters calibrated",
+      checked: false,
       category: "Sensors",
       description: "Calibrate mass flow and volumetric flow measurement devices",
       details: "Verify accuracy of inlet air flow, fuel flow, and discharge flow meters",
@@ -164,10 +164,10 @@ const initialState = {
       frequency: "Semi-annually or after process changes",
       criticalNote: "Inaccurate flow measurement affects performance calculations and surge detection"
     },
-    { 
-      id: 12, 
-      text: "Vibration sensors tested", 
-      checked: true, 
+    {
+      id: 12,
+      text: "Vibration sensors tested",
+      checked: false,
       category: "Sensors",
       description: "Test accelerometer and proximity probe functionality",
       details: "Perform bump test and electrical continuity check on all vibration sensors",
@@ -179,10 +179,10 @@ const initialState = {
       frequency: "Annually or after any sensor-related maintenance",
       criticalNote: "Failed vibration sensors eliminate early warning of mechanical problems"
     },
-    { 
-      id: 13, 
-      text: "Fire suppression system active", 
-      checked: true, 
+    {
+      id: 13,
+      text: "Fire suppression system active",
+      checked: false,
       category: "Safety",
       description: "Test fire detection and suppression system readiness",
       details: "Verify fire detectors, alarms, and automatic suppression system are operational",
@@ -194,10 +194,10 @@ const initialState = {
       frequency: "Monthly",
       criticalNote: "Fire suppression must be fully operational. Turbine fires can cause total loss in <2 minutes."
     },
-    { 
-      id: 14, 
-      text: "Compressor blades inspected", 
-      checked: false, 
+    {
+      id: 14,
+      text: "Compressor blades inspected",
+      checked: false,
       category: "Maintenance",
       description: "Borescope inspection of compressor rotor and stator blades",
       details: "Visual inspection for blade damage, erosion, fouling, and foreign object damage (FOD)",
@@ -209,10 +209,10 @@ const initialState = {
       frequency: "Every 2000 operating hours or annually",
       criticalNote: "Blade damage can lead to compressor failure. FOD must be removed immediately."
     },
-    { 
-      id: 15, 
-      text: "Control valves operational", 
-      checked: true, 
+    {
+      id: 15,
+      text: "Control valves operational",
+      checked: false,
       category: "Operations",
       description: "Test inlet guide vanes (IGV) and variable stator vanes (VSV) operation",
       details: "Verify IGV/VSV positioning system responds correctly to control signals",
@@ -223,10 +223,10 @@ const initialState = {
       frequency: "Weekly",
       criticalNote: "Stuck IGV can cause surge or efficiency loss. Failed IGV actuator requires immediate shutdown."
     },
-    { 
-      id: 16, 
-      text: "Electrical connections verified", 
-      checked: true, 
+    {
+      id: 16,
+      text: "Electrical connections verified",
+      checked: false,
       category: "Startup",
       description: "Inspect electrical power supply and control system connections",
       details: "Check main power connections, control voltage, grounding, and cable terminations",
@@ -238,10 +238,10 @@ const initialState = {
       frequency: "Monthly",
       criticalNote: "Electrical faults can cause control system failure and unsafe turbine operation"
     },
-    { 
-      id: 17, 
-      text: "Bearing temperature normal", 
-      checked: true, 
+    {
+      id: 17,
+      text: "Bearing temperature normal",
+      checked: false,
       category: "Monitoring",
       description: "Monitor bearing temperatures are within acceptable operating range",
       details: "Verify all journal and thrust bearing temperatures during operation",
@@ -253,10 +253,10 @@ const initialState = {
       frequency: "Continuous monitoring during operation",
       criticalNote: "Bearing overheating >105°C can cause Babbitt failure and catastrophic damage within minutes"
     },
-    { 
-      id: 18, 
-      text: "Exhaust system clear", 
-      checked: true, 
+    {
+      id: 18,
+      text: "Exhaust system clear",
+      checked: false,
       category: "Maintenance",
       description: "Inspect exhaust duct and silencer for blockages and structural integrity",
       details: "Visual inspection of exhaust path, silencer internals, and support structures",

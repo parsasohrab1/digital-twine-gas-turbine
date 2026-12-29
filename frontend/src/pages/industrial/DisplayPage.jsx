@@ -3,7 +3,8 @@
  * A missing channel is not represented as a numerical value.
  */
 import React, { useState, useEffect } from 'react';
-import { Box, Grid, Typography, Paper, Chip } from '@mui/material';
+import { Box, Grid, Typography, Paper, Chip, Button } from '@mui/material';
+import { Link } from 'react-router-dom';
 import CircularGauge from '../../components/gauges/CircularGauge';
 import DigitalTwinExplodedPanel from '../../components/3d/DigitalTwinExplodedPanel';
 import apiClient from '../../api/apiClient';
@@ -68,6 +69,7 @@ const DisplayPage = () => {
   return (
     <Box sx={{ width: '100%', height: '100%' }}>
       <Box sx={{ mb: 3 }}><DigitalTwinExplodedPanel compact /></Box>
+      <Button component={Link} to="/model-performance" variant="contained" sx={{mb:2}}>Model accuracy &amp; algorithm optimization</Button>
       <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
         <Chip label={status} color={snapshot ? 'success' : 'warning'} />
         <Typography variant="body2" color="text.secondary">

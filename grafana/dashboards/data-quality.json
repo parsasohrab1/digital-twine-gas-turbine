@@ -1,83 +1,126 @@
 {
-    "title":  "Data Quality Dashboard",
-    "tags":  [
-                 "data",
-                 "quality",
-                 "dvr"
-             ],
-    "timezone":  "browser",
-    "panels":  [
-                   {
-                       "title":  "DVR Validation Rate",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(dvr_validations_total[5m])",
-                                           "legendFormat":  "{{validation_type}} - {{result}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  1,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  0
-                                   }
-                   },
-                   {
-                       "title":  "DVR Correction Rate",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(dvr_corrections_total[5m])",
-                                           "legendFormat":  "{{correction_type}}"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  9,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  8
-                                   }
-                   },
-                   {
-                       "title":  "Data Quality Score",
-                       "targets":  [
-                                       {
-                                           "expr":  "(dvr_validations_total{result=\"passed\"} / dvr_validations_total) * 100",
-                                           "legendFormat":  "Quality Score %"
-                                       }
-                                   ],
-                       "type":  "singlestat",
-                       "id":  17,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  16
-                                   }
-                   },
-                   {
-                       "title":  "Outlier Detection Rate",
-                       "targets":  [
-                                       {
-                                           "expr":  "rate(rtm_anomalies_detected_total[5m])",
-                                           "legendFormat":  "Anomalies/min"
-                                       }
-                                   ],
-                       "type":  "graph",
-                       "id":  25,
-                       "gridPos":  {
-                                       "h":  8,
-                                       "w":  24,
-                                       "x":  0,
-                                       "y":  24
-                                   }
-                   }
-               ],
-    "id":  null,
-    "uid":  "data-quality",
-    "schemaVersion":  39,
-    "version":  1
+  "title": "Data Quality Dashboard",
+  "tags": [
+    "data",
+    "quality",
+    "dvr"
+  ],
+  "timezone": "browser",
+  "panels": [
+    {
+      "title": "DVR Validation Rate",
+      "targets": [
+        {
+          "expr": "rate(dvr_validations_total[5m])",
+          "legendFormat": "{{validation_type}} - {{result}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 1,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      }
+    },
+    {
+      "title": "DVR Correction Rate",
+      "targets": [
+        {
+          "expr": "sum(rate(dvr_corrections_total[5m])) or (0 * (sum(rate(dvr_validations_total[5m])) > 0))",
+          "legendFormat": "Corrections/s",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 9,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Zero only when validation activity is observed and no corrections are recorded; absent validation stays unavailable."
+    },
+    {
+      "title": "Data Quality Score",
+      "targets": [
+        {
+          "expr": "100 * sum(rate(dvr_validations_total{result=\"passed\"}[5m])) / (sum(rate(dvr_validations_total[5m])) > 0)",
+          "legendFormat": "Passed validations (%)",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "stat",
+      "id": 17,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      },
+      "description": "Share of observed validations passing, not a fabricated quality score."
+    },
+    {
+      "title": "RTM Anomaly Detection Rate",
+      "targets": [
+        {
+          "expr": "rate(rtm_anomalies_detected_total[5m])",
+          "legendFormat": "{{anomaly_type}} anomalies/s",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "PBFA97CFB590B2093"
+          }
+        }
+      ],
+      "type": "graph",
+      "id": 25,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 24
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "PBFA97CFB590B2093"
+      }
+    }
+  ],
+  "id": null,
+  "uid": "data-quality",
+  "schemaVersion": 39,
+  "version": 2,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "5s"
 }

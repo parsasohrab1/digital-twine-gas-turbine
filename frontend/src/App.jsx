@@ -29,14 +29,14 @@ function App() {
       time_id: dataPoint.Time, // Set Time_ID from the original Time field
       // timestamp: dataPoint.Timestamp is included via spread, no need to restate unless changing it.
       time: new Date(dataPoint.Timestamp).toLocaleTimeString(), // Human-readable format for chart X-axis
-      Efficiency: dataPoint.Efficiency * 100, // Apply necessary scaling (0-1 to 0-100)
+      Efficiency: typeof dataPoint.Efficiency === 'number' ? dataPoint.Efficiency * 100 : null, // Apply necessary scaling (0-1 to 0-100)
     };
     dispatch(addDataPoint(newPointForChart));
   }, [dispatch]);
 
   const handleNewAlert = useCallback((alertData) => {
     const newAlert = {
-      id: `${Date.now()}-${Math.random()}`,
+      id: `${alertData.timestamp}-${alertData.time_id ?? ''}`,
       iso_timestamp: alertData.timestamp,
       display_timestamp: new Date(alertData.timestamp).toLocaleString(),
       message: alertData.details,
