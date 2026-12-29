@@ -85,6 +85,8 @@ class DVRProcessor:
         """Initializes the DVR processor components like scalers and PCA models."""
         self.scaler = StandardScaler()
         self.pca = PCA(n_components=0.95)  # Example: retain 95% of variance
+        self._pca_history = pd.DataFrame()
+
 
     # CHANGED: Added type hints and improved docstrings
     def apply_rule_based_checks(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -168,6 +170,7 @@ class DVRProcessor:
             col for col in self.PCA_FEATURE_COLUMNS if col in df.columns
         ]
         if not available:
+            df["PCA_Available"] = False
             df["Reconstruction_Error"] = np.nan
             df["Gross_Error"] = False
             return df
@@ -182,10 +185,45 @@ class DVRProcessor:
         features = features.apply(pd.to_numeric, errors="coerce").dropna()
 
         if features.empty:
+            df["PCA_Available"] = False
             df["Reconstruction_Error"] = np.nan
             df["Gross_Error"] = False
             return df
 
+        # A PCA fitted to a single streamed observation always reconstructs
+        # that observation and is not an anomaly test. Fit on prior samples,
+        # and explicitly mark warm-up periods as unavailable.
+        if len(features) == 1:
+            history = self._pca_history.reindex(columns=features.columns).dropna()
+            self._pca_history = pd.concat([history, features], ignore_index=True).tail(
+                self.ADAPTIVE_THRESHOLD_WINDOW
+            )
+            df["PCA_Available"] = False
+            df["Reconstruction_Error"] = np.nan
+            df["Gross_Error"] = False
+            if len(history) < max(3, len(features.columns) + 1):
+                return df
+            baseline = self.scaler.fit_transform(history)
+            if not np.any(np.var(baseline, axis=0) > 0):
+                return df
+            self.pca.fit(baseline)
+            baseline_error = np.mean(
+                (baseline - self.pca.inverse_transform(self.pca.transform(baseline))) ** 2,
+                axis=1,
+            )
+            current = self.scaler.transform(features)
+            error = np.mean(
+                (current - self.pca.inverse_transform(self.pca.transform(current))) ** 2,
+                axis=1,
+            )
+            threshold = np.percentile(baseline_error, self.PCA_RECONSTRUCTION_PERCENTILE)
+            df.loc[features.index, "Reconstruction_Error"] = error
+            df.loc[features.index, "Gross_Error"] = error > threshold
+            df.loc[features.index, "PCA_Available"] = True
+            return df
+
+        df["PCA_Available"] = False
+        df.loc[features.index, "PCA_Available"] = True
         X_scaled = self.scaler.fit_transform(features)
         self.pca.fit(X_scaled)
         X_reconstructed = self.pca.inverse_transform(self.pca.transform(X_scaled))
@@ -222,6 +260,7 @@ class DVRProcessor:
             pd.DataFrame: The DataFrame enriched with a 'Grubbs_Outlier' flag.
         """
         data = df[self.GRUBBS_TEST_COLUMN].dropna().values
+        df["Grubbs_Available"] = len(data) >= 3
         if len(data) < 3:
             df["Grubbs_Outlier"] = False
             return df
@@ -450,12 +489,12 @@ class DVRProcessor:
         if "all_rules_pass" in df.columns:
             quality_factors.append(df["all_rules_pass"].astype(float))
         if "Gross_Error" in df.columns:
-            quality_factors.append((~df["Gross_Error"]).astype(float))
+            quality_factors.append((~df["Gross_Error"]).astype(float).where(df["PCA_Available"]))
         if "Grubbs_Outlier" in df.columns:
-            quality_factors.append((~df["Grubbs_Outlier"]).astype(float))
+            quality_factors.append((~df["Grubbs_Outlier"]).astype(float).where(df["Grubbs_Available"]))
 
         if quality_factors:
-            df["Data_Quality_Score"] = np.mean(quality_factors, axis=0)
+            df["Data_Quality_Score"] = pd.concat(quality_factors, axis=1).mean(axis=1, skipna=True)
         else:
             df["Data_Quality_Score"] = 1.0
 

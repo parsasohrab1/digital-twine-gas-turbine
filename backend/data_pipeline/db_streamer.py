@@ -63,7 +63,15 @@ def stream_data_from_db():
         logger.warning("Failed to connect to the database. Retrying in 5 seconds...")
         time.sleep(5)
 
-    if not db.load_data(query="SELECT * FROM compressor_data ORDER BY Time ASC"):
+    page_size = 1000
+    offset = 0
+
+    def load_page():
+        return db.load_data(
+            query=f"SELECT * FROM compressor_data ORDER BY Time ASC LIMIT {page_size} OFFSET {offset}"
+        )
+
+    if not load_page() or not db._data:
         logger.error("❌ Failed to load data from the database. Exiting.")
         return
 
@@ -88,7 +96,14 @@ def stream_data_from_db():
                 )
                 time.sleep(2)
 
-            logger.info("✅ Finished one full loop of the dataset. Restarting...")
+            offset = offset + len(db._data) if len(db._data) == page_size else 0
+            if not load_page():
+                raise RuntimeError("Unable to load next replay page")
+            if not db._data:
+                offset = 0
+                if not load_page() or not db._data:
+                    raise RuntimeError("Replay dataset is empty")
+            logger.info("Replay page ready (offset=%d)", offset)
 
     except Exception as e:
         logger.error(f"❌ An error occurred during streaming: {e}")

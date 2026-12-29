@@ -58,6 +58,7 @@ def fetch_latest_sensor_data_sequence(window_size: int) -> pd.DataFrame:
               |> filter(fn: (r) => r["_measurement"] == "compressor_metrics")
               |> filter(fn: (r) => contains(value: r._field, set: {json.dumps(config.RUL_MODEL_FEATURES)}))
               |> pivot(rowKey:["_time"], columnKey: ["_field"], valueColumn: "_value")
+              |> group()
               |> sort(columns: ["_time"], desc: true)
               |> limit(n: {window_size}) 
         '''
@@ -68,7 +69,7 @@ def fetch_latest_sensor_data_sequence(window_size: int) -> pd.DataFrame:
                 f"Not enough data in InfluxDB to form a sequence of size {window_size}."
             )
 
-        df = pd.DataFrame([rec.values for rec in tables[0].records])
+        df = pd.DataFrame([rec.values for rec in tables[0].records]).sort_values("_time")
         logger.info("✅ Successfully fetched latest sensor data sequence.")
         return df
 

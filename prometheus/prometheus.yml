@@ -1,4 +1,4 @@
-﻿global:
+global:
   scrape_interval: 15s
   evaluation_interval: 15s
   external_labels:
@@ -25,3 +25,19 @@ scrape_configs:
     static_configs:
       - targets: ['influxdb:8086']
     metrics_path: /metrics
+
+  - job_name: backend
+    static_configs:
+      - targets: ['backend:5000']
+
+  - job_name: rtm-consumer
+    static_configs:
+      - targets: ['rtm-consumer:8000']
+
+  - job_name: rto-consumer
+    static_configs:
+      - targets: ['rto-consumer:8000']
+
+  - job_name: validated-writer
+    static_configs:
+      - targets: ['validated-writer:8000']

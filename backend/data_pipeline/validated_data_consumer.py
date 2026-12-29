@@ -6,7 +6,9 @@ import logging
 import time
 from kafka import KafkaConsumer
 from kafka.errors import NoBrokersAvailable
-from influxdb_client import InfluxDBClient, Point, WriteOptions
+from influxdb_client import InfluxDBClient, Point
+from influxdb_client.client.write_api import SYNCHRONOUS
+from backend.core.metrics import start_metrics_server, record_kafka_consumption
 from dotenv import load_dotenv
 
 # --- 1. Configuration and Setup ---
@@ -35,6 +37,7 @@ def connect_to_kafka():
                 bootstrap_servers=[KAFKA_BROKER_URL],
                 value_deserializer=lambda v: json.loads(v.decode("utf-8")),
                 auto_offset_reset="earliest",
+                metadata_max_age_ms=10000,
             )
             logging.info(
                 f"✅ Successfully connected to Kafka topic: {VALIDATED_TOPIC_NAME}"
@@ -81,7 +84,7 @@ def main():
         # --- FIX: Ensure the bucket exists before writing ---
         ensure_bucket_exists(influx_client, INFLUXDB_BUCKET_VALIDATED, INFLUXDB_ORG)
 
-        write_api = influx_client.write_api(write_options=WriteOptions(batch_size=1))
+        write_api = influx_client.write_api(write_options=SYNCHRONOUS)
         logger.info(
             f"Successfully connected to InfluxDB bucket: {INFLUXDB_BUCKET_VALIDATED}"
         )
@@ -89,6 +92,8 @@ def main():
         logger.error(f"Error connecting to InfluxDB: {e}")
         return
 
+    if os.getenv("TESTING", "false").lower() != "true":
+        start_metrics_server(port=8000)
     logger.info("Waiting for messages from Kafka...")
     for message in consumer:
         try:
@@ -107,6 +112,7 @@ def main():
             write_api.write(
                 bucket=INFLUXDB_BUCKET_VALIDATED, org=INFLUXDB_ORG, record=point
             )
+            record_kafka_consumption(VALIDATED_TOPIC_NAME, "validated-writer")
             logging.info("✅ Data point successfully written to InfluxDB.")
         except Exception as e:
             logging.error(f"Error processing message or writing to InfluxDB: {e}")

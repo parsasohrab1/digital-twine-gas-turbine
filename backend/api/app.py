@@ -166,7 +166,7 @@ def create_app():
     # is_testing is already set at module level
     
     # CORS Configuration with proper security
-    allowed_origins = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000").split(",")
+    allowed_origins = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5178,http://localhost:3000").split(",")
     CORS(app, 
          resources={r"/api/*": {"origins": allowed_origins}},
          supports_credentials=True,
@@ -211,6 +211,11 @@ def create_app():
     app.register_blueprint(analysis_bp, url_prefix="/api/analysis")
     app.register_blueprint(governance_bp, url_prefix="/api/governance")
 
+    @app.get("/metrics")
+    def metrics():
+        from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+        return app.response_class(generate_latest(), mimetype=CONTENT_TYPE_LATEST)
+
     @app.route("/")
     def home():
         return jsonify({"message": "Compressor Digital Twin API is running."})
@@ -225,7 +230,11 @@ app = create_app()
 if not is_testing and SocketIO:
     import eventlet  # Import here to ensure it's available
     socketio = SocketIO(
-        app, cors_allowed_origins="http://localhost:5173", async_mode="eventlet"
+        app,
+        cors_allowed_origins=os.getenv(
+            "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5178"
+        ).split(","),
+        async_mode="eventlet",
     )
     
     # Kafka sockets are eventlet-patched before import, so listeners yield

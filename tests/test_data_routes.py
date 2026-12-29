@@ -159,3 +159,41 @@ class TestDataRoutes:
             response = client.get("/api/data/dvr/latest", headers=auth_headers())
             
             assert response.status_code == 503
+
+def test_replay_snapshot_only_finite_readings(client, monkeypatch):
+    from datetime import datetime, timezone
+    from unittest.mock import MagicMock, patch
+
+    monkeypatch.setenv("SGT400_PUBLIC_READONLY_DEMO", "true")
+    monkeypatch.setenv("OPCUA_PHYSICAL_WRITE_ENABLED", "false")
+    now = datetime.now(timezone.utc)
+    valid = MagicMock()
+    valid.get_field.return_value = "Pressure_In"
+    valid.get_time.return_value = now
+    valid.get_value.return_value = 3.5
+    missing = MagicMock()
+    missing.get_field.return_value = "Temperature_In"
+    missing.get_value.return_value = float("nan")
+    table = MagicMock()
+    table.records = [valid, missing]
+    with patch("backend.api.routes.data_routes.InfluxDBClient") as influx:
+        influx.return_value.__enter__.return_value.query_api.return_value.query.return_value = [table]
+        result = client.get("/api/data/real-time")
+    assert result.status_code == 200
+    payload = result.get_json()
+    assert payload["simulation"] is True
+    assert payload["signals"] == {"Pressure_In": 3.5}
+    assert payload["status"] == "available"
+
+
+def test_replay_snapshot_empty_never_fabricates(client, monkeypatch):
+    from unittest.mock import patch
+
+    monkeypatch.setenv("SGT400_PUBLIC_READONLY_DEMO", "true")
+    monkeypatch.setenv("OPCUA_PHYSICAL_WRITE_ENABLED", "false")
+    with patch("backend.api.routes.data_routes.InfluxDBClient") as influx:
+        influx.return_value.__enter__.return_value.query_api.return_value.query.return_value = []
+        result = client.get("/api/data/real-time")
+    assert result.status_code == 200
+    assert result.get_json()["signals"] == {}
+    assert result.get_json()["status"] == "unavailable"

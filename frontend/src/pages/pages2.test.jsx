@@ -1,3 +1,4 @@
+jest.mock('../components/3d/DigitalTwinExplodedPanel', () => ({ __esModule: true, default: () => null }));
 // Mount and interaction tests for the remaining pages, the industrial page
 // family, the layouts and the application router.
 import React from 'react';

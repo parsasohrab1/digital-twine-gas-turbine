@@ -115,6 +115,8 @@ def connect_to_kafka():
 
 def main():
     """Main function to consume sensor data, detect anomalies, and log alerts."""
+    from backend.core.metrics import start_metrics_server
+    start_metrics_server(port=8000)
     detector = AnomalyDetector()
     if not detector.session:
         logging.critical(
@@ -191,7 +193,7 @@ def main():
             record_kafka_consumption(KAFKA_TOPIC_IN, "rtm-group")
             
             # Record anomaly if detected (prediction == -1 means anomaly in isolation forest)
-            if prediction == -1 or prediction == 1:
+            if prediction == -1:
                 record_rtm_anomaly("isolation_forest")
 
             # Log every prediction to InfluxDB (UPDATED CALL)

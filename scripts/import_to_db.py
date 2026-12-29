@@ -1,5 +1,7 @@
 import os
 import logging
+import time
+from sqlalchemy.exc import OperationalError
 import pandas as pd
 from sqlalchemy import create_engine, text
 from urllib.parse import quote_plus
@@ -34,7 +36,7 @@ def load_data_to_db():
         logger.critical(
             "❌ Database credentials are not fully set in the .env file. Exiting."
         )
-        return
+        raise RuntimeError("Database configuration is incomplete")
 
     try:
         logger.info(f"Reading data from '{CSV_FILE_PATH}'...")
@@ -46,7 +48,19 @@ def load_data_to_db():
             f"mysql+pymysql://{DB_USER}:{encoded_password}"
             f"@{DB_HOST}:{DB_PORT}/{DB_DATABASE}"
         )
-        engine = create_engine(connection_str)
+        engine = create_engine(connection_str, pool_pre_ping=True, connect_args={"connect_timeout": 5})
+        # MySQL can expose a temporary local server during initial provisioning.
+        # Wait for an authenticated SQL query on the final TCP listener.
+        for attempt in range(30):
+            try:
+                with engine.connect() as conn:
+                    conn.execute(text("SELECT 1"))
+                break
+            except OperationalError:
+                if attempt == 29:
+                    raise
+                logger.warning("Database TCP not ready; retrying (%s/30)", attempt + 1)
+                time.sleep(10)
 
         # Protect an already-populated production table from accidental replacement.
         with engine.connect() as conn:
@@ -54,7 +68,9 @@ def load_data_to_db():
                 text("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = :database AND table_name = :table"),
                 {"database": DB_DATABASE, "table": TABLE_NAME},
             ).scalar()
-            if table_exists:
+            if table_exists and conn.execute(
+                text("SELECT EXISTS(SELECT 1 FROM compressor_data LIMIT 1)")
+            ).scalar():
                 logger.info(
                     f"Table '{TABLE_NAME}' already exists; skipping import to preserve existing data."
                 )
@@ -75,8 +91,10 @@ def load_data_to_db():
 
     except FileNotFoundError:
         logger.error(f"❌ ERROR: The file '{CSV_FILE_PATH}' was not found.")
+        raise
     except Exception as e:
         logger.error(f"❌ An error occurred: {e}")
+        raise
 
 
 if __name__ == "__main__":

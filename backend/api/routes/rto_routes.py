@@ -46,3 +46,32 @@ def get_efficiency_history():
     except Exception as e:
         logging.error(f"Error in /efficiency_history endpoint: {e}")
         return jsonify({"error": "An internal server error occurred"}), 500
+
+
+@rto_bp.get("/suggestion")
+@require_auth
+def get_latest_suggestion():
+    """Return only a persisted advisory suggestion, never execute it."""
+    import pymysql
+
+    try:
+        with pymysql.connect(
+            **current_app.config["DB_CONFIG"],
+            cursorclass=pymysql.cursors.DictCursor,
+        ) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT suggestion_text, generated_at FROM rto_suggestions "
+                    "ORDER BY generated_at DESC, id DESC LIMIT 1"
+                )
+                row = cursor.fetchone()
+        if not row:
+            return jsonify({"error": "No RTO suggestion available"}), 404
+        return jsonify({
+            "suggestion_text": row["suggestion_text"],
+            "generated_at": row["generated_at"].isoformat(),
+            "advisory_only": True,
+        })
+    except Exception:
+        logging.exception("RTO suggestion lookup failed")
+        return jsonify({"error": "RTO suggestion unavailable"}), 503

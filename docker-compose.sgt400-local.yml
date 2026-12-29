@@ -1,0 +1,211 @@
+services:
+  kafka:
+    environment:
+      CLUSTER_ID: BHYCeorNStCV7WVLmp71Tg
+    container_name: sgt400official-kafka
+    ports: !override []
+  influxdb:
+    container_name: sgt400official-influxdb
+    ports: !override ["127.0.0.1:18086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: sgt400local
+      DOCKER_INFLUXDB_INIT_PASSWORD: "${SGT400_INFLUX_PASSWORD:?set local Influx password}"
+      DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG}
+      DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET}
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: ${INFLUXDB_TOKEN}
+  mysql:
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" -e \"SELECT 1\" >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 180s
+    environment:
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    container_name: sgt400official-mysql
+    ports: !override ["127.0.0.1:13307:3306"]
+  db-importer:
+    container_name: sgt400official-db-importer
+    volumes:
+      - ./scripts/import_to_db.py:/app/scripts/import_to_db.py:ro
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  db-streamer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    container_name: sgt400official-db-streamer
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  influx-writer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    container_name: sgt400official-influx-writer
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  dvr-consumer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    container_name: sgt400official-dvr-consumer
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  rtm-consumer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    container_name: sgt400official-rtm-consumer
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  rto-consumer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    container_name: sgt400official-rto-consumer
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  pdm-batch-runner:
+    volumes:
+      - ./backend:/app/backend:ro
+    container_name: sgt400official-pdm-batch-runner
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  backend:
+    container_name: sgt400official-backend
+    ports: !override ["127.0.0.1:15000:5000","127.0.0.1:18000:5000"]
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    environment:
+      SGT400_PUBLIC_READONLY_DEMO: "true"
+      CORS_ALLOWED_ORIGINS: "http://localhost:5192,http://127.0.0.1:5192"
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+  prometheus:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    container_name: sgt400official-prometheus
+    ports: !override ["127.0.0.1:19090:9090"]
+  grafana:
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    container_name: sgt400official-grafana
+    ports: !override ["127.0.0.1:13000:3000"]
+  mlflow:
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    container_name: sgt400official-mlflow
+    ports: !override ["127.0.0.1:15001:5000"]
+
+  validated-writer:
+    volumes:
+      - ./backend:/app/backend:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/metrics', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    container_name: sgt400official-validated-writer
+    command: ["python", "-u", "-m", "backend.data_pipeline.validated_data_consumer"]
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      influxdb:
+        condition: service_healthy
+      dvr-consumer:
+        condition: service_started
+    restart: on-failure
+  pdm-refresh:
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,pymysql; c=pymysql.connect(host=os.environ['DB_HOST'],user=os.environ['DB_USER'],password=os.environ['DB_PASSWORD'],database=os.environ['DB_DATABASE']); q=c.cursor(); q.execute('SELECT EXISTS(SELECT 1 FROM rul_predictions LIMIT 1)'); assert q.fetchone()[0]"]
+      interval: 60s
+      timeout: 10s
+      retries: 6
+      start_period: 300s
+    volumes:
+      - ./backend:/app/backend:ro
+    image: sgt400official-app:${SGT400_APP_TAG:-local}
+    container_name: sgt400official-pdm-refresh
+    command: ["sh", "-c", "while true; do python -u -m backend.data_pipeline.pdm_batch; sleep 180; done"]
+    env_file:
+      - .env
+    environment:
+      PYTHONPATH: /app
+      OPCUA_PHYSICAL_WRITE_ENABLED: "false"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    depends_on:
+      pdm-batch-runner:
+        condition: service_completed_successfully
+      influxdb:
+        condition: service_healthy
+    restart: on-failure

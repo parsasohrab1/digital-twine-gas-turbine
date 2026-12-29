@@ -87,3 +87,15 @@ def test_invalid_roc_data_should_fail_rules(dvr_processor, sample_batch_data):
     assert not processed_df.loc[invalid_row_index, "all_rules_pass"]
     assert processed_df.loc[invalid_row_index, "rule_violation_flag"]
     assert not processed_df.loc[invalid_row_index, "rule_temp_roc"]
+
+
+def test_streaming_pca_marks_warmup_unavailable(dvr_processor, sample_batch_data):
+    one = sample_batch_data.iloc[[0]].copy()
+    result = dvr_processor.apply_pca_check(one)
+    assert not result["PCA_Available"].iloc[0]
+    assert pd.isna(result["Reconstruction_Error"].iloc[0])
+    for i in range(35):
+        row = sample_batch_data.iloc[[i % len(sample_batch_data)]].copy()
+        result = dvr_processor.apply_pca_check(row)
+    assert result["PCA_Available"].iloc[0]
+    assert pd.notna(result["Reconstruction_Error"].iloc[0])

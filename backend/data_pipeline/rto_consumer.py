@@ -315,6 +315,8 @@ def publish_suggestion(producer, payload: Dict):
 
 
 def main():
+    from backend.core.metrics import start_metrics_server
+    start_metrics_server(port=8000)
     # Initialize Digital Twin (FR-342)
     digital_twin = initialize_digital_twin()
 
@@ -344,6 +346,7 @@ def main():
                     config.KAFKA_VALIDATED_TOPIC,
                     bootstrap_servers=[kafka_server],
                     auto_offset_reset="latest",
+                    metadata_max_age_ms=10000,
                     value_deserializer=lambda x: json.loads(x.decode("utf-8")),
                 )
                 logger.info("✅ RTO Kafka Consumer connected.")

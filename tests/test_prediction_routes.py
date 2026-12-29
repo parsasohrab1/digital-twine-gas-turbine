@@ -64,6 +64,17 @@ class TestPredictionRoutes:
             
             assert response.status_code == 404
 
+    def test_predict_dart_contract_mismatch_fails_closed(self, client, app, auth_headers):
+        mock_predictor = MagicMock()
+        mock_predictor.expected_features = 5
+        with app.app_context(), patch("backend.ml.onnx_predictor.ONNXPredictor", return_value=mock_predictor):
+            app.config["DART_PREDICTOR"] = None
+            response = client.get("/api/predict/predict_dart", headers=auth_headers())
+            assert response.status_code == 503
+            assert response.get_json()["code"] == "MODEL_CONTRACT_MISMATCH"
+            mock_predictor.predict_all_values.assert_not_called()
+            mock_predictor.db.close.assert_called_once()
+
     def test_predict_status_success(self, client, app, auth_headers):
         """Test successful status prediction."""
         mock_predictor = MagicMock()

@@ -125,6 +125,10 @@ while True:
                     elif isinstance(value, (np.integer, np.floating)):
                         cleaned_data[key] = float(value) if isinstance(value, np.floating) else int(value)
 
+                # JSON has no NaN or Infinity: unavailable statistics are null.
+                cleaned_data = {key: (None if isinstance(value, float) and not np.isfinite(value) else value)
+                                for key, value in cleaned_data.items()}
+
                 # NEW: Add data lineage metadata (NF-511)
                 corrections_applied = cleaned_data.get("Data_Corrected", False)
                 cleaned_data["_data_lineage"] = {

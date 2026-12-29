@@ -154,3 +154,45 @@ def get_latest_validated_data():
     except Exception as e:
         logging.error(f"Unexpected error in /dvr/latest: {e}")
         return jsonify({"error": "An internal server error occurred"}), 500
+
+
+@data_bp.get("/real-time")
+@require_auth
+def get_latest_replay_snapshot():
+    """Latest finite readings from the replay stream, with explicit provenance."""
+    import json
+    import math
+
+    config = current_app.config
+    try:
+        with InfluxDBClient(
+            url=config["INFLUXDB_URL"],
+            token=config["INFLUXDB_TOKEN"],
+            org=config["INFLUXDB_ORG"],
+        ) as client:
+            bucket = json.dumps(config["INFLUXDB_BUCKET"])
+            query = (
+                f"from(bucket: {bucket}) |> range(start: -2m)"
+                ' |> filter(fn: (r) => r._measurement == "compressor_metrics")'
+                ' |> group(columns: ["_field"]) |> last()'
+            )
+            records = [r for t in client.query_api().query(query) for r in t.records]
+        readings = {}
+        for r in records:
+            value = r.get_value()
+            timestamp = r.get_time()
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+                field = r.get_field()
+                if field not in readings or timestamp > readings[field][0]:
+                    readings[field] = (timestamp, value)
+        latest = max((v[0] for v in readings.values()), default=None)
+        return jsonify({
+            "status": "available" if readings else "unavailable",
+            "source": "influxdb_replay",
+            "simulation": True,
+            "timestamp": latest.isoformat() if latest else None,
+            "signals": {k: v[1] for k, v in readings.items()},
+        })
+    except Exception:
+        logging.exception("Replay snapshot unavailable")
+        return jsonify({"status": "unavailable", "simulation": True, "signals": {}}), 503

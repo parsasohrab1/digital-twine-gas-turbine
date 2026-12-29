@@ -133,6 +133,20 @@ def require_auth(f):
     def decorated_function(*args, **kwargs):
         token = get_token_from_request()
         if not token:
+            if (
+                os.getenv("SGT400_PUBLIC_READONLY_DEMO", "false").lower() == "true"
+                and os.getenv("OPCUA_PHYSICAL_WRITE_ENABLED", "false").lower() == "false"
+                and request.method == "GET"
+                and request.path in {
+                    "/api/data/get_live_data", "/api/data/get_all_data", "/api/data/real-time",
+                    "/api/data/dvr/latest", "/api/predict/rul",
+                    "/api/predict/predict_vibration", "/api/predict/predict_dart",
+                    "/api/predict/predict_status", "/api/rto/efficiency_history",
+                    "/api/rto/suggestion",
+                }
+            ):
+                g.user = {"user_id": None, "username": "demo-guest", "role": "viewer"}
+                return f(*args, **kwargs)
             return jsonify({"error": "Authentication required", "code": "AUTH_REQUIRED"}), 401
         
         payload = decode_token(token)

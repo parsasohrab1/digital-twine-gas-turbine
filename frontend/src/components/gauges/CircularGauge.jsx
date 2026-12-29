@@ -19,6 +19,7 @@ const CircularGauge = ({
 }) => {
   // Determine color based on value
   const getColor = () => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return '#607D8B';
     const percentage = ((value - min) / (max - min)) * 100;
     if (percentage >= criticalThreshold) return '#F44336'; // Red
     if (percentage >= warningThreshold) return '#FF9800'; // Orange

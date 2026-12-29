@@ -38,11 +38,10 @@ apiClient.interceptors.response.use(
       // Clear auth state and redirect to login
       localStorage.removeItem('token');
       localStorage.removeItem('user');
+      store.dispatch?.({ type: 'auth/clearSession' });
       
-      // Only redirect if not already on login page
-      if (window.location.pathname !== '/login') {
-        window.location.href = '/login';
-      }
+      // A read-only guest must remain on the dashboard. The explicit Login
+      // action remains available; protected API requests still fail closed.
     }
     
     return Promise.reject(error);

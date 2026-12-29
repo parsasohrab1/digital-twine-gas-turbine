@@ -23,8 +23,26 @@ def handle_prediction_errors(e, endpoint_name):
 @require_auth
 def predict_vibration():
     try:
-        vibration_predictor = current_app.config["VIBRATION_PREDICTOR"]
-        results = vibration_predictor.predict_all()
+        vibration_predictor = current_app.config.get("VIBRATION_PREDICTOR")
+        if vibration_predictor is not None:
+            results = vibration_predictor.predict_all()
+        else:
+            from backend.core import config
+            from backend.ml.vibration_predictor import VibrationPredictor
+
+            predictor = VibrationPredictor(
+                db_config=current_app.config["DB_CONFIG"],
+                model_path=config.VIBRATION_TRANSFORMER_MODEL_PATH,
+                scaler_mean_path=config.VIBRATION_SCALER_MEAN_PATH,
+                scaler_scale_path=config.VIBRATION_SCALER_SCALE_PATH,
+                window_size=config.VIBRATION_WINDOW_SIZE,
+                hybrid_model_path=config.VIBRATION_HYBRID_MODEL_PATH,
+            )
+            try:
+                latest = predictor.predict_latest()
+                results = [latest] if latest is not None else []
+            finally:
+                predictor.close()
         return (
             jsonify(results)
             if results
@@ -38,9 +56,28 @@ def predict_vibration():
 @require_auth
 def predict_dart():
     try:
-        dart_predictor = current_app.config["DART_PREDICTOR"]
-        predicted_values = dart_predictor.predict_all_values()
-        if not predicted_values:
+        dart_predictor = current_app.config.get("DART_PREDICTOR")
+        if dart_predictor is None:
+            from backend.ml.onnx_predictor import ONNXPredictor, DART_MODEL_FEATURES
+            dart_predictor = ONNXPredictor(
+                "artifacts/dart_model.onnx", current_app.config["DB_CONFIG"]
+            )
+            if dart_predictor.expected_features != len(DART_MODEL_FEATURES):
+                # The bundled artifact lacks an authenticated feature-order contract.
+                # Never truncate/reorder sensor inputs to force a prediction.
+                dart_predictor.db.close()
+                return jsonify({
+                    "code": "MODEL_CONTRACT_MISMATCH",
+                    "message": "DART prediction unavailable: model input contract does not match configured features.",
+                    "expected_features": dart_predictor.expected_features,
+                    "configured_features": len(DART_MODEL_FEATURES),
+                }), 503
+        try:
+            predicted_values = dart_predictor.predict_all_values()
+        finally:
+            if getattr(dart_predictor, "db", None) is not None:
+                dart_predictor.db.close()
+        if predicted_values is None or len(predicted_values) == 0:
             return jsonify({"message": "No predictions available"}), 404
         predictions_list = [
             {"Entry": idx + 1, "Predicted Value": float(value)}
@@ -55,7 +92,13 @@ def predict_dart():
 @require_auth
 def predict_status():
     try:
-        status_predictor = current_app.config["STATUS_PREDICTOR"]
+        status_predictor = current_app.config.get("STATUS_PREDICTOR")
+        if status_predictor is None:
+            from backend.ml.status_predictor import CompressorStatusPredictor
+            status_predictor = CompressorStatusPredictor(
+                current_app.config["DB_CONFIG"],
+                "artifacts/compressor_status_prediction_model.onnx",
+            )
         prediction = status_predictor.predict()
         if prediction is None:
             return jsonify({"error": "Prediction failed or no data available"}), 404

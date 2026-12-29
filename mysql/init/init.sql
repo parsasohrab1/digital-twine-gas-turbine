@@ -1,4 +1,4 @@
-﻿-- mysql/init/init.sql
+-- mysql/init/init.sql
 
 -- Create the application user with password from environment variable
 -- NOTE: The actual password should be set in the .env file
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS rul_predictions (
 
 CREATE TABLE IF NOT EXISTS rto_suggestions (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    suggestion_text VARCHAR(255) NOT NULL,
+    suggestion_text TEXT NOT NULL,
     generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 

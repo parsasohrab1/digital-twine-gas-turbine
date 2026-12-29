@@ -25,3 +25,9 @@ __pycache__/
 # Test artifacts
 .pytest_cache/
 temp_test_data/
+# Local build caches and nested checkouts
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+digital-twine-gas-turbine-1/
+.env*
